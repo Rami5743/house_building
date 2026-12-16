@@ -124,8 +124,12 @@ export function buildSite(scene) {
   return { site, soil, pit, pitFloor, floorMat, lanes, rampFill, laneWidth: lw, veg, vegWidth: vw, vegEast, yard };
 }
 
+/** When the pit is filled back (chapter 6), movers that are given the time stand on level ground again. */
+export const pitState = { filledAt: Infinity };
+
 /** The height of the ground at (x, z) once the pit is dug: 0 around it, the floor, the slopes, the ramp. */
-export function groundAt(x, z) {
+export function groundAt(x, z, t) {
+  if (t >= pitState.filledAt) return 0;
   const { top, floor, ramp, depth } = PIT;
   if (z > ramp.z0 && z < ramp.z1 && x > ramp.x0) return x < ramp.x1 ? (-depth * (ramp.x1 - x)) / (ramp.x1 - ramp.x0) : 0;
   const run = top.x1 - floor.x1;

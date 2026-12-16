@@ -72,6 +72,9 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 - `T.x.end` is the start of the next beat. A camera move that is followed by a
   `cam.cut` must end before the cut (end it at `T.x.end - 0.6`, cut at `t0 - 0.3`),
   or the cut is swallowed by the move.
+- From the end of chapter 6 the pit is filled: `groundAt(x, z, t)` returns 0 after
+  `pitState.filledAt`. The ground around the building is at y = 0, the top of the
+  ground-floor slab at `B.y0`, and the lift pit stays open down to the lean concrete.
 - The concrete pump (`concretePump`) stands in the yard at (18.8, -3) facing north,
   and mixers back in through the gate to its hopper. Its hose reaches the whole pit.
 - Machines enter by the gate and the ramp of the pit (`groundAt` in `site.js`

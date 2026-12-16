@@ -511,6 +511,8 @@ export default {
     });
 
     world.found = { plan, concrete, mat: conc, lean, coats, starters, y0: Y0, y1: Y1 };
+    world.mixers = mixers;
+    world.pumpStand = { at: PUMP, inPath, mixer: stand };
 
     // ---- the camera -----------------------------------------------------------------------------------
     cam.cut(tS - 0.8, { az: -26, el: 28, d: 72, at: [2, -1, 0], fov: 30 });
