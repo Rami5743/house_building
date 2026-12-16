@@ -280,3 +280,93 @@ export function container({ colour = 'white' } = {}) {
   g.add(rbox(0.3, 0.55, 0.8, 0.04, M.white, { pos: [3.16, 2.0, 0] }));
   return g;
 }
+
+// ---- concrete mixer -------------------------------------------------------------------
+
+let drumMat = null;
+function drumMaterial() {
+  if (drumMat) return drumMat;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#eceae4';
+  x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = '#e2701c';
+  x.lineWidth = 34;
+  for (const o of [-256, 0, 256]) {
+    x.beginPath();
+    x.moveTo(o - 20, 276);
+    x.lineTo(o + 276, -20);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(2, 1);
+  drumMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.1 });
+  return drumMat;
+}
+
+/**
+ * A concrete mixer truck. The drum turns all the time. `m.state.chute` (0
+ * folded .. 1 lowered behind the truck) and `m.state.pour` (0..1, concrete
+ * running down the chute). The chute's lip is CHUTE behind the truck's centre.
+ */
+export function mixerTruck(A, { paint = 'white', ground = null } = {}) {
+  const { g, wheels, M, r } = truckBase({ paint });
+  const tilt = (14 * Math.PI) / 180;
+  const drum = new THREE.Group();
+  drum.position.set(1.75, 1.95, 0);
+  drum.rotation.z = Math.PI / 2 - tilt;
+  const spin = new THREE.Group();
+  const lathe = new THREE.LatheGeometry([[0.0, 0], [0.6, 0], [1.08, 0.9], [1.16, 2.2], [1.0, 3.4], [0.5, 4.55], [0.42, 4.6]].map(([a, b]) => new THREE.Vector2(a, b)), 24);
+  spin.add(mesh(lathe, drumMaterial()));
+  spin.add(cyl(1.18, 0.12, M.greyDark, { seg: 24, pos: [0, 1.6, 0] })); // the ring the drum rolls on
+  drum.add(spin);
+  g.add(drum);
+  // the frame at the back: supports, the loading hopper, the chute
+  const back = new BoxBatch();
+  for (const s of [1, -1]) {
+    back.bar([-3.4, 1.0, s * 0.75], [-3.0, 2.75, s * 0.6], 0.1);
+    back.bar([-2.3, 1.0, s * 0.75], [-3.0, 2.75, s * 0.6], 0.1);
+  }
+  back.span(-3.1, 2.7, -0.7, -2.9, 2.85, 0.7);
+  g.add(back.mesh(M.greyDark));
+  const hopper = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.3, 0.6, 12, 1, true), M.grey.clone());
+  hopper.material.side = THREE.DoubleSide;
+  hopper.position.set(-3.25, 3.42, 0);
+  hopper.castShadow = true;
+  g.add(hopper);
+  g.add(rbox(0.9, 0.5, 0.9, 0.06, M[paint], { pos: [1.5, 1.35, 0] })); // water tank
+  const chute = new THREE.Group();
+  chute.position.set(-3.9, 2.0, 0);
+  const LEN = 2.3;
+  const ch = new BoxBatch();
+  ch.span(-LEN, -0.03, -0.24, 0, 0.02, 0.24);
+  ch.span(-LEN, -0.03, 0.22, 0, 0.2, 0.27);
+  ch.span(-LEN, -0.03, -0.27, 0, 0.2, -0.22);
+  chute.add(ch.mesh(M.grey));
+  const flow = mesh(new BoxBatch().span(-LEN, 0.02, -0.2, 0, 0.09, 0.2).build(), M.concreteWet);
+  chute.add(flow);
+  g.add(chute);
+  const stream = mesh(new BoxBatch().add(0, -0.5, 0, 0.2, 1, 0.3).build(), M.concreteWet, { cast: false });
+  g.add(stream);
+
+  const m = vehicle(A, g, wheels, r, { ground });
+  m.state = { chute: 0, pour: 0, drop: 0.5 }; // drop: how far the concrete falls from the lip
+  const UP = -1.22;
+  const DOWN = 0.44;
+  m.CHUTE = 3.9 + LEN * Math.cos(DOWN);
+  A.each((t) => {
+    spin.rotation.y = t * 1.6;
+    const a = UP + (DOWN - UP) * m.state.chute;
+    chute.rotation.z = a;
+    const on = m.state.pour > 0.03;
+    flow.visible = on;
+    stream.visible = on;
+    stream.position.set(-3.9 - LEN * Math.cos(a) - 0.05, 2.0 - LEN * Math.sin(a), 0);
+    stream.scale.set(m.state.pour, m.state.drop, m.state.pour);
+  });
+  return m;
+}

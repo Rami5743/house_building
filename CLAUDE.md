@@ -36,7 +36,9 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
   texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`.
 - `js/world/mats.js` — all materials and their canvas-drawn textures.
 - `js/world/env.js` — sky, sun, street, neighbours, trees (static).
-- `js/world/site.js` — the lot: vegetation strips and the pit with its plugs.
+- `js/world/site.js` — the lot: vegetation strips, the pit and the lanes of soil that fill it.
+- `js/world/mover.js`, `vehicles.js`, `machines.js`, `people.js`, `rebar.js` — things that
+  move (a `Mover` drives along paths), trucks, earth-moving machines, people, reinforcement.
 - `js/chapters/NN-name.js` — one chapter: `{ id, title, number, beats, build(ctx) }`.
   `build` receives `{ scene, A, M, T, t0, t1, cam, world, label }` and anchors
   every animation to a beat: an animation starts with the caption that speaks
@@ -55,6 +57,19 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 - Scenery that never moves is merged (`merged(group)`) to keep draw calls low.
 - Reader-facing text (the page, the captions) carries no talk about how the
   film was made.
+
+- A view into the ground (chapter 4): an opaque panel drawn with
+  `depthFunc: AlwaysDepth` and `renderOrder` 10 covers what is in front of it and
+  writes its own depth. Whatever should show in front of it (machines, the cage,
+  the concrete) gets `renderOrder` 20 and is depth-tested as usual. A panel must
+  stay opaque (reveal it by scaling), or it leaves the opaque pass.
+- The whole of the underground at once is shown as orange shapes with
+  `depthTest: false`, as in the opening.
+- An `A.each` that overrides something another chapter animates must restore
+  it when the time is before its own start, or seeking backwards breaks.
+- Machines enter by the gate and the ramp of the pit (`groundAt` in `site.js`
+  gives the ground height once the pit is dug). After chapter 4 starter bars
+  stand at the foot of the ramp: only narrow machines pass.
 
 ## Checking work
 

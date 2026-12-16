@@ -392,3 +392,143 @@ export function roller(A, { ground = null } = {}) {
   });
   return m;
 }
+
+// ---- piling rig -------------------------------------------------------------------------
+
+/** A spiral auger of radius r and length len, its tip at the origin, pointing down. */
+export function auger(r, len, M = mats()) {
+  const g = new THREE.Group();
+  g.add(cyl(0.075, len, M.steelDark, { seg: 10, pos: [0, len / 2, 0] }));
+  const b = new BoxBatch();
+  const pitch = 0.5;
+  const per = 14;
+  const n = Math.floor(((len - 0.25) / pitch) * per);
+  const w = (2 * Math.PI * r * 0.62) / per + 0.03;
+  for (let i = 0; i < n; i++) {
+    const a = (i / per) * Math.PI * 2;
+    const m = new THREE.Matrix4()
+      .makeRotationY(-a)
+      .multiply(new THREE.Matrix4().makeTranslation(r * 0.56, 0.2 + (i / per) * pitch, 0))
+      .multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(pitch, 2 * Math.PI * r * 0.6)));
+    b.add(0, 0, 0, r * 0.92, 0.035, w, 0, m);
+  }
+  g.add(b.mesh(M.steelDark));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 8), M.steel);
+  tip.rotation.x = Math.PI;
+  tip.position.y = 0.05;
+  tip.castShadow = true;
+  g.add(tip);
+  return g;
+}
+
+/**
+ * A crawler piling rig: a tall mast at the front carries a rotary head and a
+ * telescopic bar (the kelly) with an auger at its end. The drilling axis is
+ * at local x = AXIS; the auxiliary rope hangs AUX in front of the machine's centre.
+ * state:
+ *   mast   0 = laid back for travel, 1 = upright
+ *   depth  height of the auger's tip above the ground the rig stands on (negative = in the hole)
+ *   spin   radians the auger has turned
+ *   soil   0..1 soil carried on the auger
+ *   aux    height of the auxiliary hook above the ground
+ */
+export function pilingRig(A, { ground = null } = {}) {
+  const M = mats();
+  const g = new THREE.Group();
+  const tracks = [];
+  for (const s of [1, -1]) {
+    const t = track(3.5, 0.85, 0.6, M);
+    t.g.position.set(-0.2, 0, s * 0.95); // narrow, to pass between the piles at the foot of the ramp
+    g.add(t.g);
+    tracks.push(t);
+  }
+  g.add(mesh(new BoxBatch().add(-0.2, 0.55, 0, 2.2, 0.5, 1.8).build(), M.greyDark));
+  g.add(rbox(4.4, 0.3, 2.6, 0.06, M.greyDark, { pos: [-0.7, 1.1, 0] }));
+  g.add(rbox(2.6, 1.35, 2.6, 0.12, M.blue, { pos: [-1.55, 1.95, 0] })); // engine and winches
+  g.add(rbox(0.6, 1.1, 2.55, 0.14, M.greyDark, { pos: [-2.9, 1.8, 0] })); // counterweight
+  g.add(rbox(1.5, 1.6, 1.05, 0.08, M.glassDark, { pos: [0.75, 2.05, -0.75] })); // cab
+  const cab = new BoxBatch();
+  for (const [x, z] of [[1.47, -0.25], [1.47, -1.25], [0.03, -0.25], [0.03, -1.25]]) cab.add(x, 2.05, z, 0.09, 1.62, 0.09);
+  cab.add(0.75, 2.9, -0.75, 1.6, 0.1, 1.15);
+  g.add(cab.mesh(M.blue));
+  g.add(cyl(0.07, 0.7, M.steelDark, { seg: 10, pos: [-1.9, 2.95, 0.8] }));
+
+  const AXIS = 4.5;
+  const AUX = 5.6;
+  const PIV = [3.2, 1.3];
+  const H = 16;
+  const mast = new THREE.Group();
+  mast.position.set(PIV[0], PIV[1], 0);
+  g.add(mast);
+  const col = new BoxBatch();
+  col.span(-0.05, -0.3, -0.3, 0.5, H - PIV[1], 0.3);
+  col.span(-0.3, H - PIV[1], -0.35, AUX - PIV[0] + 0.25, H - PIV[1] + 0.4, 0.35); // the head with its sheaves
+  col.span(0.5, -0.3, -0.12, 0.62, H - PIV[1] - 1, 0.12); // guide rail
+  mast.add(col.mesh(M.white));
+  mast.add(mesh(new BoxBatch().span(-0.4, -0.5, -0.5, 1.1, -0.2, 0.5).build(), M.greyDark));
+  const ax = AXIS - PIV[0];
+  const head = new THREE.Group(); // the rotary head, sliding on the mast
+  head.add(rbox(0.95, 0.8, 0.95, 0.06, M.red, { pos: [0, 0, 0] }));
+  head.add(mesh(new BoxBatch().add(-0.55, 0, 0, 0.4, 0.5, 0.5).build(), M.greyDark));
+  head.position.x = ax;
+  mast.add(head);
+  const kelly = cyl(0.13, 1, M.steel, { seg: 12 });
+  kelly.position.x = ax;
+  mast.add(kelly);
+  const rope = cyl(0.03, 1, M.black, { seg: 6 });
+  rope.position.x = ax;
+  mast.add(rope);
+  const LEN = 2.4;
+  const bit = auger(0.3, LEN, M);
+  bit.position.x = ax;
+  mast.add(bit);
+  const soil = cyl(0.31, LEN - 0.5, M.soilDeep, { seg: 12, pos: [0, LEN / 2, 0] });
+  bit.add(soil);
+  const auxRope = cyl(0.02, 1, M.black, { seg: 6 });
+  auxRope.position.x = AUX - PIV[0];
+  mast.add(auxRope);
+  const hook = mesh(new BoxBatch().add(0, 0.12, 0, 0.16, 0.34, 0.12).build(), M.yellow);
+  hook.position.x = AUX - PIV[0];
+  mast.add(hook);
+  // two rams hold the mast
+  const rams = [0.45, -0.45].map((z) => {
+    const c = cyl(0.09, 1, M.chrome, { seg: 10 });
+    c.position.z = z;
+    g.add(c);
+    return c;
+  });
+
+  const m = driven(A, g, { ground, length: 3.5, onDist: (d) => tracks.forEach((t) => t.turn(d)) });
+  m.state = { mast: 0, depth: 1.0, spin: 0, soil: 0, aux: 13 };
+  m.AXIS = AXIS;
+  m.AUX = AUX;
+  m.mastGroup = mast;
+  m.bit = bit;
+  const top = H - PIV[1] - 0.1;
+  A.each(() => {
+    const s = m.state;
+    const lean = (1 - s.mast) * 1.22;
+    mast.rotation.z = lean;
+    const tip = s.depth - PIV[1]; // in the mast's frame
+    bit.position.y = tip;
+    bit.rotation.y = s.spin;
+    soil.visible = s.soil > 0.03;
+    soil.scale.set(1, Math.max(0.05, s.soil), 1);
+    const k0 = tip + LEN;
+    const k1 = Math.min(top - 0.6, k0 + 13);
+    kelly.position.y = (k0 + k1) / 2;
+    kelly.scale.y = Math.max(0.01, k1 - k0);
+    rope.position.y = (k1 + top) / 2;
+    rope.scale.y = Math.max(0.01, top - k1);
+    head.position.y = Math.min(6.5, Math.max(1.0, k0 + 0.9));
+    const hy = s.aux - PIV[1];
+    hook.position.y = hy;
+    auxRope.position.y = (hy + 0.3 + top) / 2;
+    auxRope.scale.y = Math.max(0.01, top - hy - 0.3);
+    // the rams, from the body to a point 5 m up the mast
+    const c = Math.cos(lean);
+    const sn = Math.sin(lean);
+    for (const r of rams) link(r, 1.4, 2.3, PIV[0] - 5 * sn, PIV[1] + 5 * c);
+  });
+  return m;
+}
