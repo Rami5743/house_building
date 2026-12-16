@@ -14,6 +14,9 @@ export const STREET = {
 
 export const GATE = { x0: 14.5, x1: 20.5, z: 13 };
 
+// East of this line the lot is the working yard: gravel, the office, storage.
+export const YARD_X = 14.5;
+
 // The excavation: sloped sides from `top` at ground level down to `floor`.
 export const PIT = {
   depth: 1.5,

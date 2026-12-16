@@ -7,7 +7,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, slabTop, flat, rng, stretchBox } from './geo.js';
 import { mats, own } from './mats.js';
-import { LOT, PIT } from './spec.js';
+import { LOT, PIT, YARD_X } from './spec.js';
 import { tree } from './env.js';
 
 function quad(a, b, c, d, mat) {
@@ -92,14 +92,14 @@ export function buildSite(scene) {
   const dry = own(M.leafOlive, { color: new THREE.Color(0x7d8a4a) });
   for (let i = 0; i < VEG; i++) {
     const z0 = LOT.z0 + i * vw;
-    const cover = stretchBox(LOT.x0, 0, z0, LOT.x1, 0.09, z0 + vw, M.wild, { cast: false });
+    const cover = stretchBox(LOT.x0, 0, z0, YARD_X, 0.09, z0 + vw, M.wild, { cast: false });
     site.add(cover);
     // weeds and bushes standing on the strip, each with its x so it can go when the blade reaches it
     const bushes = [];
     const n = 6 + Math.floor(r() * 4);
     for (let k = 0; k < n; k++) {
       const b = tree('bush', 0.3 + r() * 0.5, 700 + i * 20 + k);
-      b.position.set(LOT.x0 + 1 + r() * (LOT.x1 - LOT.x0 - 2), 0.05, z0 + 0.4 + r() * (vw - 0.8));
+      b.position.set(LOT.x0 + 1 + r() * (YARD_X - LOT.x0 - 2), 0.05, z0 + 0.4 + r() * (vw - 0.8));
       const m = r() > 0.45 ? M.leaf : dry;
       b.traverse((o) => {
         if (o.isMesh) o.material = m;
@@ -110,5 +110,11 @@ export function buildSite(scene) {
     veg.push({ cover, bushes, z0, z1: z0 + vw });
   }
 
-  return { site, soil, pit, pitFloor, floorMat, plugs, rampPlug, plugWidth: pw, veg, vegWidth: vw };
+  // the yard east of the strips: wild at first, then covered with gravel from the front to the back
+  const vegEast = stretchBox(YARD_X, 0, LOT.z0, LOT.x1, 0.09, LOT.z1, M.wild, { cast: false });
+  const yard = stretchBox(YARD_X, 0, LOT.z1, LOT.x1, 0.07, LOT.z1, M.gravel, { cast: false });
+  yard.visible = false;
+  site.add(vegEast, yard);
+
+  return { site, soil, pit, pitFloor, floorMat, plugs, rampPlug, plugWidth: pw, veg, vegWidth: vw, vegEast, yard };
 }

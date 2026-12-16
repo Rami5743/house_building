@@ -2,5 +2,6 @@
 
 import intro from './00-intro.js';
 import setup from './01-setup.js';
+import stripping from './02-stripping.js';
 
-export const CHAPTERS = [intro, setup];
+export const CHAPTERS = [intro, setup, stripping];

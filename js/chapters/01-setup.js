@@ -15,7 +15,9 @@ const beats = [
   ['why', 'לפי הסימון הזה ייקבע בהמשך המקום המדויק של הבניין.'],
   ['fence', 'אחר כך מקיפים את כל המגרש ב*גדר פח* גבוהה.', { hold: 3.2 }],
   ['fence2', 'הגדר מגינה על מי שעובר ברחוב, ומונעת כניסה לאתר.'],
-  ['gate', 'בחזית נשאר *שער* רחב, למשאיות ולכלים הכבדים.', { hold: 1.0 }],
+  ['gate', 'בחזית נשאר *שער* רחב, למשאיות ולכלים הכבדים.', { hold: 1.4 }],
+  ['yard', 'ליד השער מפזרים *מצע*: שכבה של אבן גרוסה,'],
+  ['yard2', 'שכלי רכב כבדים יכולים לנסוע עליה בלי לשקוע.'],
   ['office', 'משאית עם מנוף מביאה *מבנה יביל*.', { hold: 4.5 }],
   ['office2', 'זה המשרד של *מנהל העבודה*, האיש שאחראי על האתר.', { hold: 7.5 }],
   ['sign', 'על הגדר נתלה שלט: מה בונים כאן, ומי אחראי לבנייה.', { hold: 0.8 }],
@@ -270,6 +272,18 @@ export default {
     world.gate.open(T.gate.t0 + 2.4, T.gate.t0 + 3.8);
     label('שער', new THREE.Vector3((GATE.x0 + GATE.x1) / 2, 2.3, fz1), T.gate.t0 + 1.4, T.gate.end);
 
+    // ---- the gravel yard beside the gate ---------------------------------------------
+    {
+      const { vegEast, yard } = world.site;
+      const t0 = T.yard.t0 + 0.3;
+      const t1 = T.yard2.t1;
+      A.show(yard, t0);
+      A.stretch(yard, t0, t1, { z0: LOT.z0 }, 'lin');
+      A.stretch(vegEast, t0, t1, { z1: LOT.z0 }, 'lin');
+      A.hide(vegEast, t1);
+      label('מצע', new THREE.Vector3(19.5, 0.3, 6), T.yard.t0 + 1.6, T.yard2.end);
+    }
+
     // ---- the office arrives on a crane truck ----------------------------------------
     const truck = craneTruck(A, { paint: 'white' });
     g.add(truck.g, truck.world);
@@ -386,6 +400,7 @@ export default {
     cam.to(T.why.t0, T.why.end, { az: 34, el: 34, d: 86, at: [4, 1, 0] });
     cam.to(T.fence.t0, T.fence2.end - 0.3, { az: 52, el: 30, d: 82, at: [4, 1, 0] }, 'lin');
     cam.to(T.gate.t0 - 0.2, T.gate.t0 + 1.6, { az: 16, el: 14, d: 34, at: [16.5, 1.4, 11] });
+    cam.to(T.yard.t0 - 0.2, T.yard.t0 + 2.2, { az: 40, el: 30, d: 52, at: [17, 0.5, 2] });
     cam.to(tO.t0 - 0.3, tO.t0 + 3.5, { az: 30, el: 22, d: 46, at: [19, 2, 9] });
     cam.to(liftT - 0.6, liftT + 2.2, { az: 26, el: 22, d: 36, at: [19.5, 2.4, 6] });
     cam.to(T.sign.t0 - 0.5, T.sign.t0 + 1.2, { az: 6, el: 7, d: 15, at: [10.6, 1.4, 12.8] });
