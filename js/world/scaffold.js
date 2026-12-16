@@ -52,7 +52,7 @@ export function scaffold(M) {
         const mx = x + dx / 2;
         const mz = z + dz / 2;
         const L = Math.hypot(dx, dz);
-        const along = (cx, cz, y, t = T * 0.8) => (alongX ? steel.add(cx, y, cz, L, t, t) : steel.add(cx, y, cz, t, t, L));
+        const along = (cx, y, cz, t = T * 0.8) => (alongX ? steel.add(cx, y, cz, L, t, t) : steel.add(cx, y, cz, t, t, L));
         along(mx, 0.02, mz);
         along(mx + s.n[0] * W, 0.02, mz + s.n[1] * W);
         if (j > 0) {

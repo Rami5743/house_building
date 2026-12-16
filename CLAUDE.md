@@ -44,7 +44,9 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
 - `js/world/structure.js` — one storey of the frame with y = 0 at its floor: walls with their
   openings, columns, their reinforcement, block-outs and forms. Every storey is built from it.
 - `js/world/plan.js` — the plan of a storey: block walls (outer, party, partitions) with their
-  window and door openings (`blockWalls(k)`, `openings(k)`). Two apartments per storey.
+  window and door openings (`blockWalls(k)`, `openings(k)`). Two apartments per storey. Also the
+  finishes that follow the plan: `interiorSkin`, `floorRects`, `joinery`, and for the outside
+  `facadeSkin(k, e, opts)`, `balconySkin`, `roofSkin`, `balconyRails`.
 - `js/world/tower.js` — the building as a stack that opens: `world.tower.body[k]` holds what stands
   in storey k, `upper[k]` everything above its walls. `tower.open(A, k, t0, t1)` lifts the top away
   for a view into storey k (`world.scaffold.open` does the same for the scaffold).

@@ -56,7 +56,7 @@ export default {
     const skins = perStorey((k) => interiorSkin(k).mesh(wallMat));
     each(skins, (o) => A.grow(o, tP + 0.9, tP + 3.4, 'y', 'io'));
     label('טיח', V(-6.2, FY + 1.4, -1.6), tP + 3.0, T.plaster.end - 0.3);
-    // the conduits are inside the walls and the ceiling now
+    // the conduits and the pipes of the air conditioner are inside the walls and the ceiling now
     for (const w of world.systems.wires) A.hide(w, tP + 2.4);
     const tPa = T.paint.t0;
     for (const c of ['r', 'g', 'b']) A.tween(wallMat.color, c, tPa + 0.3, tPa + 2.4, 1, 'io');

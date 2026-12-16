@@ -4,8 +4,8 @@
 // apartment into rooms. Everything is built with y = 0 at the storey's floor.
 
 import { BoxBatch } from './geo.js';
-import { B, COLUMNS, MAMAD, CORE, BALCONIES, SLAB_HOLES } from './spec.js';
-import { CLEAR, walls, wallBoxes, tile } from './structure.js';
+import { B, COLUMNS, MAMAD, CORE, BALCONIES, SLAB_HOLES, ROOF } from './spec.js';
+import { CLEAR, walls, wallBoxes, tile, bulkheadWalls } from './structure.js';
 
 export const WALL = { ext: 0.2, int: 0.1, sill: 1.0, head: 2.2, door: 2.05 };
 
@@ -208,4 +208,127 @@ export function joinery(k) {
     one(w.r, w.open, kind, 0);
   }
   return { frame, glass, shutter, wood, steel };
+}
+
+// ---- the outside ---------------------------------------------------------------------------------
+
+/** Every opening on the outer faces of storey k, those in concrete walls too: { face: 'N' | 'S' | 'W' | 'E', a0, a1, y0, y1 }. S is the front. */
+export function facadeOpenings(k) {
+  const out = [];
+  for (const o of openings(k)) out.push({ face: o.alongX ? (o.out[1] > 0 ? 'S' : 'N') : o.out[0] > 0 ? 'E' : 'W', a0: o.a0, a1: o.a1, y0: o.y0, y1: o.y1 });
+  for (const w of walls()) {
+    if (!w.open) continue;
+    const [x0, x1, z0, z1] = w.r;
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+    const face = x1 - x0 > z1 - z0 ? (near(z1, B.z1) ? 'S' : near(z0, B.z0) ? 'N' : null) : near(x0, B.x0) ? 'W' : near(x1, B.x1) ? 'E' : null;
+    if (face) out.push({ face, ...w.open });
+  }
+  return out;
+}
+
+/**
+ * A skin on the outer faces of storey k: e thick, from ya to yb above the
+ * storey's floor, around the openings. `strip: [a0, a1]` keeps only that part
+ * of the front. `reveal` lines the sides of the openings that far into the wall.
+ */
+export function facadeSkin(k, e, { ya = 0, yb = B.H, faces = 'NSWE', strip = null, reveal = 0 } = {}) {
+  const b = new BoxBatch();
+  const ops = facadeOpenings(k);
+  for (const f of faces) {
+    const alongX = f === 'N' || f === 'S';
+    let [lo, hi] = alongX ? [B.x0 - e, B.x1 + e] : [B.z0, B.z1];
+    if (strip) {
+      if (f !== 'S') continue;
+      [lo, hi] = strip;
+    }
+    const c = f === 'N' ? B.z0 : f === 'S' ? B.z1 : f === 'W' ? B.x0 : B.x1;
+    const s = f === 'N' || f === 'W' ? -1 : 1;
+    const box = (p, q, y0, y1, d0 = 0, d1 = e) => {
+      if (q - p < 1e-3 || y1 - y0 < 1e-3) return;
+      if (alongX) b.span(p, y0, c + s * d0, q, y1, c + s * d1);
+      else b.span(c + s * d0, y0, p, c + s * d1, y1, q);
+    };
+    let a = lo;
+    for (const o of ops.filter((o) => o.face === f && o.a1 > lo && o.a0 < hi).sort((p, q) => p.a0 - q.a0)) {
+      box(a, o.a0, ya, yb);
+      if (o.y0 > ya) box(o.a0, o.a1, ya, o.y0);
+      box(o.a0, o.a1, o.y1, yb);
+      a = o.a1;
+      if (reveal) {
+        const L = 0.012;
+        box(o.a0, o.a0 + L, o.y0, o.y1, -reveal, e);
+        box(o.a1 - L, o.a1, o.y0, o.y1, -reveal, e);
+        box(o.a0, o.a1, o.y1 - L, o.y1, -reveal, e);
+        if (o.y0 > 0) box(o.a0 - 0.03, o.a1 + 0.03, o.y0 - 0.03, o.y0 + L, -reveal, e + 0.03);
+      }
+    }
+    box(a, hi, ya, yb);
+  }
+  return b;
+}
+
+/** The skin of the balcony slabs under the floor of a storey: their edges and their undersides. */
+export function balconySkin(e) {
+  const b = new BoxBatch();
+  const S = B.slab;
+  for (const [x0, x1, z0, z1] of BALCONIES) {
+    b.span(x0 - e, -S - e, z1, x1 + e, 0, z1 + e);
+    b.span(x0 - e, -S - e, z0, x0, 0, z1);
+    b.span(x1, -S - e, z0, x1 + e, 0, z1);
+    b.span(x0, -S - e, z0, x1, -S, z1);
+  }
+  return b;
+}
+
+/** The skin of what stands on the roof, with y = 0 at the roof: the parapet all round, and the walls of the room over the core. */
+export function roofSkin(e) {
+  const b = new BoxBatch();
+  const t = 0.2 + 2 * e;
+  const [x0, x1, z0, z1] = [B.x0 - e, B.x1 + e, B.z0 - e, B.z1 + e];
+  const h = ROOF.parapet + e;
+  b.span(x0, 0, z0, x1, h, z0 + t).span(x0, 0, z1 - t, x1, h, z1);
+  b.span(x0, 0, z0 + t, x0 + t, h, z1 - t).span(x1 - t, 0, z0 + t, x1, h, z1 - t);
+  for (const w of bulkheadWalls()) {
+    for (const [p0, y0, q0, p1, y1, q1] of wallBoxes(w, ROOF.bulkhead - 0.2)) {
+      b.span(p0 - e, y0 > 0.01 ? y0 - 0.003 : 0.02, q0 - e, p1 + e, y1 - 0.004, Math.min(q1 + e, B.z1 + e));
+    }
+  }
+  return b;
+}
+
+/** Railings of the balconies of a storey: posts and a hand rail of aluminium, glass between. Returns { metal, glass }. */
+export function balconyRails() {
+  const metal = new BoxBatch();
+  const glass = new BoxBatch();
+  const H = 1.05;
+  const IN = 0.07; // in from the edge of the slab
+  const y0 = 0.085; // on the tiles
+  for (const [bx0, bx1, bz0, bz1] of BALCONIES) {
+    const runs = [
+      [[bx0 + IN, bz0], [bx0 + IN, bz1 - IN]],
+      [[bx0 + IN, bz1 - IN], [bx1 - IN, bz1 - IN]],
+      [[bx1 - IN, bz1 - IN], [bx1 - IN, bz0]],
+    ];
+    for (const [p, q] of runs) {
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const n = Math.max(1, Math.round(len / 1.2));
+      const alongX = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
+      for (let i = 0; i <= n; i++) {
+        const x = p[0] + ((q[0] - p[0]) * i) / n;
+        const z = p[1] + ((q[1] - p[1]) * i) / n;
+        metal.add(x, y0 + H / 2, z, 0.05, H, 0.05);
+        if (i === n) continue;
+        const mx = x + (q[0] - p[0]) / n / 2;
+        const mz = z + (q[1] - p[1]) / n / 2;
+        const L = len / n - 0.09;
+        if (alongX) glass.add(mx, y0 + 0.52, mz, L, 0.8, 0.014);
+        else glass.add(mx, y0 + 0.52, mz, 0.014, 0.8, L);
+      }
+      const cx = (p[0] + q[0]) / 2;
+      const cz = (p[1] + q[1]) / 2;
+      if (alongX) metal.add(cx, y0 + H, cz, len + 0.07, 0.045, 0.07);
+      else metal.add(cx, y0 + H, cz, 0.07, 0.045, len + 0.07);
+    }
+  }
+  return { metal, glass };
 }

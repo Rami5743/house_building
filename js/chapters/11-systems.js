@@ -207,7 +207,7 @@ export default {
     for (const s of [-1, 1]) {
       const p = (x, y, z) => [s * x, y, z];
       const pts = [p(-9.72, 2.3, 2.6), p(-9.72, 2.3, 6.72), p(-9.72, 2.3, 7.25), p(-9.72, 0.5, 7.25)];
-      part(line(line(new BoxBatch(), pts, 0.035), pts.map(([x, y, z]) => [x + s * -0.06 * -1, y - 0.06, z]), 0.035), copper, tAc + 0.5);
+      wires.push(part(line(line(new BoxBatch(), pts, 0.035), pts.map(([x, y, z]) => [x + s * -0.06 * -1, y - 0.06, z]), 0.035), copper, tAc + 0.5));
     }
     label('הכנה למזגן', V(-9.72, FY + 2.35, 4.4), tAc + 0.9, T.ac.end - 0.4);
     label('המנוע יעמוד במרפסת', V(-9.72, FY + 0.6, 7.25), tAc + 2.4, T.ac.end - 0.4);
