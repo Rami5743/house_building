@@ -12,5 +12,6 @@ import slab from './08-slab.js';
 import rise from './09-rise.js';
 import blocks from './10-blocks.js';
 import systems from './11-systems.js';
+import interior from './12-interior.js';
 
-export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks, systems];
+export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks, systems, interior];

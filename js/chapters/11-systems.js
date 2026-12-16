@@ -324,7 +324,7 @@ export default {
     label('כיבוי אש', V(1.35, Y + 1.75, 0.82), tGr + 3.6, T.ground.end - 0.5);
     label('כניסה', V(3.8, Y + 0.3, 7.0), tGr + 1.0, T.ground.end - 0.5);
 
-    world.systems = { flat, heaters, lobby };
+    world.systems = { flat, heaters, lobby, wires, floorPipes: [...cold, ...hot, ...drains] };
     void mesh;
 
     // ---- the camera ----------------------------------------------------------------------------------------

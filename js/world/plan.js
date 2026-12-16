@@ -4,8 +4,8 @@
 // apartment into rooms. Everything is built with y = 0 at the storey's floor.
 
 import { BoxBatch } from './geo.js';
-import { B, COLUMNS, MAMAD, CORE } from './spec.js';
-import { CLEAR } from './structure.js';
+import { B, COLUMNS, MAMAD, CORE, BALCONIES, SLAB_HOLES } from './spec.js';
+import { CLEAR, walls, wallBoxes, tile } from './structure.js';
 
 export const WALL = { ext: 0.2, int: 0.1, sill: 1.0, head: 2.2, door: 2.05 };
 
@@ -125,4 +125,87 @@ export function openings(k, kinds = ['ext']) {
     }
   }
   return out;
+}
+
+// ---- finishes ------------------------------------------------------------------------------------
+
+/**
+ * Plaster on the inside: every wall and column of storey k as boxes a little
+ * fatter than the wall, and cut at the outer face of the building, so that
+ * the outside stays as it is.
+ */
+export function interiorSkin(k, e = 0.015) {
+  const b = new BoxBatch();
+  const cx = (v) => Math.min(B.x1 - 0.004, Math.max(B.x0 + 0.004, v));
+  const cz = (v) => Math.min(B.z1 - 0.004, Math.max(B.z0 + 0.004, v));
+  const put = ([x0, y0, z0, x1, y1, z1]) => {
+    const top = y1 > CLEAR - 0.01 ? y1 - 0.004 : y1 + 0.003;
+    const bot = y0 > 0.01 ? y0 - 0.003 : y0;
+    b.span(cx(x0 - e), bot, cz(z0 - e), cx(x1 + e), top, cz(z1 + e));
+  };
+  for (const w of blockWalls(k)) blockBoxes(w).forEach(put);
+  for (const w of walls()) wallBoxes(w).forEach(put);
+  for (const [x, z, sx, sz] of COLUMNS) put([x - sx / 2, 0, z - sz / 2, x + sx / 2, CLEAR, z + sz / 2]);
+  return b;
+}
+
+/** The floor of a storey as rectangles: inside the outer walls, the balconies too, less the holes. */
+export function floorRects(k) {
+  const E = WALL.ext;
+  const rects = [[B.x0 + E, B.x1 - E, B.z0 + E, B.z1 - E], ...(k > 0 ? BALCONIES.map(([x0, x1, z0, z1]) => [x0 + 0.1, x1 - 0.1, z0 - E, z1 - 0.1]) : [])];
+  return tile(rects, SLAB_HOLES);
+}
+
+/**
+ * Windows and doors of storey k. Returns batches: `frame` (aluminium),
+ * `glass`, `shutter`, `wood` (doors between rooms, standing ajar), `steel`
+ * (the doors of the apartments and of the protected rooms, the lift doors).
+ */
+export function joinery(k) {
+  const frame = new BoxBatch();
+  const glass = new BoxBatch();
+  const shutter = new BoxBatch();
+  const wood = new BoxBatch();
+  const steel = new BoxBatch();
+  const F = 0.05;
+  const one = (r, o, kind, out) => {
+    const [x0, x1, z0, z1] = r;
+    const alongX = x1 - x0 > z1 - z0;
+    const c = alongX ? (z0 + z1) / 2 : (x0 + x1) / 2; // the middle of the wall's thickness
+    const th = alongX ? z1 - z0 : x1 - x0;
+    const w = o.a1 - o.a0;
+    const h = o.y1 - o.y0;
+    const mid = (o.a0 + o.a1) / 2;
+    const box = (b, a, y, la, ly, lt, off = 0) => (alongX ? b.add(a, y, c + off, la, ly, lt) : b.add(c + off, y, a, lt, ly, la));
+    if (kind === 'glazed') {
+      box(frame, mid, o.y0 + F / 2, w, F, 0.08);
+      box(frame, mid, o.y1 - F / 2, w, F, 0.08);
+      const n = w > 2.2 ? 3 : 2;
+      for (let i = 0; i <= n; i++) box(frame, o.a0 + F / 2 + ((w - F) * i) / n, o.y0 + h / 2, F, h, 0.08);
+      box(glass, mid, o.y0 + h / 2, w - 0.04, h - 0.04, 0.02);
+      // a roller shutter, a third of the way down, on the outer side
+      if (out) box(shutter, mid, o.y1 - h * 0.17, w - 0.02, h * 0.34, 0.03, out * (th / 2 - 0.05));
+    } else if (kind === 'closed') {
+      box(steel, mid, o.y0 + h / 2, w, h, 0.05);
+    } else {
+      // a leaf standing ajar, hinged at a0
+      const phi = 0.9;
+      const leaf = w - 0.04;
+      const b = kind === 'steel' ? steel : wood;
+      if (alongX) b.add(o.a0 + (Math.cos(phi) * leaf) / 2, h / 2, c - (Math.sin(phi) * leaf) / 2, leaf, h - 0.02, 0.045, phi);
+      else b.add(c + (Math.sin(phi) * leaf) / 2, h / 2, o.a0 + (Math.cos(phi) * leaf) / 2, leaf, h - 0.02, 0.045, -Math.PI / 2 + phi);
+    }
+  };
+  for (const w of blockWalls(k)) {
+    const [x0, x1, z0, z1] = w.r;
+    const alongX = x1 - x0 > z1 - z0;
+    const out = w.kind !== 'ext' ? 0 : alongX ? ((z0 + z1) / 2 > 0 ? 1 : -1) : (x0 + x1) / 2 > 0 ? 1 : -1;
+    for (const o of w.opens) one(w.r, o, w.kind === 'ext' ? 'glazed' : w.kind === 'party' ? 'closed' : 'wood', o.kind === 'window' ? out : 0);
+  }
+  for (const w of walls()) {
+    if (!w.open) continue;
+    const kind = w.id.endsWith('Out') || w.id === 'stairFront' ? 'glazed' : w.id === 'liftDoor' ? 'closed' : 'steel';
+    one(w.r, w.open, kind, 0);
+  }
+  return { frame, glass, shutter, wood, steel };
 }

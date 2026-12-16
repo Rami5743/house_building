@@ -530,4 +530,35 @@ export function bulkheadWalls() {
   return out;
 }
 
+/** The finish of the stairs: a slab of stone on every step and on the landing, and a railing. Returns { stone, rail }. */
+export function stairFinish() {
+  const { s, n, rise, going, half } = ST;
+  const stone = new BoxBatch();
+  const rail = new BoxBatch();
+  const [a0, a1] = s.flightA;
+  const [b0, b1] = s.flightB;
+  const T = 0.03;
+  for (let i = 0; i < n - 1; i++) {
+    const za = s.landing + i * going;
+    stone.span(a0, (i + 1) * rise, za - 0.02, a1, (i + 1) * rise + T, za + going);
+    const zb = s.mid - i * going;
+    stone.span(b0, half + (i + 1) * rise, zb - going, b1, half + (i + 1) * rise + T, zb + 0.02);
+  }
+  stone.span(s.x0 + 0.05, half, s.mid, s.x1 - 0.05, half + T, s.z1);
+  // the railing, on the open side of each flight
+  const H = 0.95;
+  const ra = a0 - 0.06;
+  const rb = b1 + 0.06;
+  rail.bar([ra, rise + H, s.landing], [ra, half + H, s.mid], 0.045);
+  rail.bar([rb, half + rise + H, s.mid], [rb, B.H + H, s.landing], 0.045);
+  rail.bar([ra, half + H, s.mid], [rb, half + H, s.mid], 0.045);
+  for (let i = 0; i < n; i += 2) {
+    const za = s.landing + i * going + 0.05;
+    rail.bar([ra, (i + 1) * rise, za], [ra, (i + 1) * rise + H, za], 0.03);
+    const zb = s.mid - i * going - 0.05;
+    rail.bar([rb, half + (i + 1) * rise, zb], [rb, half + (i + 1) * rise + H, zb], 0.03);
+  }
+  return { stone, rail };
+}
+
 void mesh;
