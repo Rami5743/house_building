@@ -484,4 +484,50 @@ export function stairRebar() {
   return b;
 }
 
+/** Only the bars that stand out of a floor, waiting for the storey above: those of the columns and of the walls. */
+export function starterBars() {
+  const b = new BoxBatch();
+  for (const [x, z, sx, sz] of COLUMNS) {
+    const hx = sx / 2 - 0.05;
+    const hz = sz / 2 - 0.05;
+    const pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz], ...(sx > sz ? [[0, -hz], [0, hz]] : sz > sx ? [[-hx, 0], [hx, 0]] : [])];
+    for (const [ux, uz] of pts) b.add(x + ux, LAP / 2, z + uz, 0.03, LAP, 0.03);
+    for (const y of [0.3, 0.6]) {
+      for (const s of [-1, 1]) {
+        b.add(x, y, z + s * (hz + 0.02), 2 * hx + 0.06, 0.016, 0.016);
+        b.add(x + s * (hx + 0.02), y, z, 0.016, 0.016, 2 * hz + 0.06);
+      }
+    }
+  }
+  for (const w of walls()) {
+    const [x0, x1, z0, z1] = w.r;
+    const alongX = x1 - x0 > z1 - z0;
+    const s0 = alongX ? x0 : z0;
+    const s1 = alongX ? x1 : z1;
+    const c = alongX ? (z0 + z1) / 2 : (x0 + x1) / 2;
+    const h = (alongX ? z1 - z0 : x1 - x0) / 2 - 0.045;
+    const n = Math.max(2, Math.round((s1 - s0 - 0.1) / 0.25));
+    for (const u of [-h, h]) {
+      for (let k = 0; k <= n; k++) {
+        const s = s0 + 0.05 + ((s1 - s0 - 0.1) * k) / n;
+        if (alongX) b.add(s, LAP / 2, c + u, 0.022, LAP, 0.022);
+        else b.add(c + u, LAP / 2, s, 0.022, LAP, 0.022);
+      }
+    }
+  }
+  return b;
+}
+
+/** The walls of the room on the roof, over the core: as the core's, closed all round, with a door to the roof at the back. */
+export function bulkheadWalls() {
+  const out = CORE.walls.map((w) => {
+    if (w.id === 'back') return { ...w, open: { a0: -2.3, a1: -1.4, y0: 0, y1: 2.05 } };
+    if (w.id === 'liftDoor') return { ...w, open: undefined };
+    return w;
+  });
+  // on the roof the space in front of the lift is closed too
+  out.push({ id: 'lobby', r: [CORE.shaft.x0, CORE.shaft.x1, CORE.z0, CORE.z0 + 0.2] });
+  return out;
+}
+
 void mesh;

@@ -83,6 +83,9 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   and mixers back in through the gate to its hopper. Its hose reaches the whole pit.
 - The tower crane (`world.crane`) stands at `CRANE` from chapter 7. Slew 0 points the jib to +x,
   positive towards -z. Its three state values are tweened in time order, one move after another.
+- A storey is built from `structure.js` with y = 0 at its floor and placed at `floorY(k)`. Chapter 9
+  builds each part once and clones it per storey (clones share geometry). The slab over storey k
+  has its top at `floorY(k + 1)`; the roof (`floorY(5)`) has no balcony projections.
 - Machines enter by the gate and the ramp of the pit (`groundAt` in `site.js`
   gives the ground height once the pit is dug). After chapter 4 starter bars
   stand at the foot of the ramp: only narrow machines pass.
