@@ -14,5 +14,6 @@ import blocks from './10-blocks.js';
 import systems from './11-systems.js';
 import interior from './12-interior.js';
 import exterior from './13-exterior.js';
+import finish from './14-finish.js';
 
-export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks, systems, interior, exterior];
+export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks, systems, interior, exterior, finish];

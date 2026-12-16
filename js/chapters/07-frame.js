@@ -222,6 +222,7 @@ export default {
     const REST = V(21.0, 0, -6.4);
     const RING = bucket.userData.RING;
     g.add(bucket);
+    world.bucket = bucket;
     A.show(bucket, tCol + 0.5);
     A.each(() => bucket.userData.sync());
     const mx = world.mixers[1];

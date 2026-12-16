@@ -1,6 +1,6 @@
 # house_building
 
-An animated film, about 20 minutes long, showing how a five-storey apartment
+An animated film, about 22 minutes long (15 chapters, all built), showing how a five-storey apartment
 building is built in Israel (cast-in-place concrete frame, block walls). It
 runs live in the browser with three.js and is served by GitHub Pages from the
 root of `main`. `PLAN.md` (Hebrew) is the plan of the film, chapter by chapter.
@@ -84,6 +84,9 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 - `T.x.end` is the start of the next beat. A camera move that is followed by a
   `cam.cut` must end before the cut (end it at `T.x.end - 0.6`, cut at `t0 - 0.3`),
   or the cut is swallowed by the move.
+- Chapter 14 changes the light for the evening by tweening `world.env.sun`, `world.env.hemi`,
+  `scene.backgroundIntensity`, `scene.environmentIntensity` and the fog colour. Tweens restore
+  themselves on seeking back, so nothing else is needed.
 - From the end of chapter 6 the pit is filled: `groundAt(x, z, t)` returns 0 after
   `pitState.filledAt`. The ground around the building is at y = 0, the top of the
   ground-floor slab at `B.y0`, and the lift pit stays open down to the lean concrete.
