@@ -157,6 +157,34 @@ export function towerCrane(A, { x = 0, z = 0, sections = 9, jib = 36 } = {}) {
   const m = { g, state: { slew: 0, trolley: 12, hook: 20 }, hook: new THREE.Vector3(), H, jibLength: jib, jibY: H + YB - 0.3 };
   m.parts = { pad, base, mast, slew: slewUnit, cjib, weights, jib: jibs, rig: rigParts };
   m.aim = (px, pz) => ({ slew: Math.atan2(-(pz - z), px - x), r: Math.hypot(px - x, pz - z) });
+
+  // Driving it: moves follow one another in time, each from where the last one ended.
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  m.cs = { slew: 0, r: 10, hook: 24, t: -Infinity };
+  /** Move between t0 and t1: `to` is { x, z } or { slew, r } (null keeps the place), `hook` its height. */
+  m.go = (t0, t1, to, hook) => {
+    const cs = m.cs;
+    if (t0 < cs.t - 1e-6) console.warn('crane moves overlap at', t0.toFixed(2));
+    let slew = cs.slew;
+    let r = cs.r;
+    if (to) {
+      const a = to.x !== undefined ? m.aim(to.x, to.z) : to;
+      slew = to.dir ? a.slew : cs.slew + wrap(a.slew - cs.slew);
+      r = a.r;
+    }
+    if (slew !== cs.slew) A.tween(m.state, 'slew', t0, t1, slew, 'io', cs.slew);
+    if (r !== cs.r) A.tween(m.state, 'trolley', t0, t1, r, 'io', cs.r);
+    if (hook !== undefined && hook !== cs.hook) A.tween(m.state, 'hook', t0, t1, hook, 'io', cs.hook);
+    m.cs = { slew, r, hook: hook === undefined ? cs.hook : hook, t: t1 };
+  };
+  /** `obj` rides on the hook between t0 and t1: before, it stands at `from`, after at `to`. dy: its origin below the hook. */
+  m.ride = (obj, t0, t1, from, to, dy) => {
+    A.each((t) => {
+      if (t < t0) obj.position.copy(from);
+      else if (t <= t1) obj.position.set(m.hook.x, m.hook.y - dy, m.hook.z);
+      else obj.position.copy(to);
+    });
+  };
   m.at = (slew, r, out = new THREE.Vector3()) => out.set(x + Math.cos(slew) * r, 0, z - Math.sin(slew) * r);
   A.late(() => {
     const s = m.state;

@@ -8,5 +8,6 @@ import piles from './04-piles.js';
 import foundations from './05-foundations.js';
 import groundslab from './06-ground-slab.js';
 import frame from './07-frame.js';
+import slab from './08-slab.js';
 
-export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame];
+export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab];

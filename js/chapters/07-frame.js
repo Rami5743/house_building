@@ -27,8 +27,6 @@ const beats = [
   ['done', 'שלד הקומה הראשונה עומד: עמודים וקירות בטון.', { hold: 2.5 }],
 ];
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-
 export default {
   id: 'frame',
   number: 7,
@@ -158,31 +156,8 @@ export default {
     world.gate.close(tRe + 8);
 
     // ---- driving the tower crane ------------------------------------------------------------------
-    const st = crane.state;
-    let cs = { slew: S0, r: 10, hook: 24, t: tRe };
-    /** Move between t0 and t1: `to` is { x, z } or { slew, r }, and the height of the hook. */
-    const go = (t0, t1, to, hook) => {
-      if (t0 < cs.t - 1e-6) console.warn('crane moves overlap at', t0.toFixed(2));
-      let slew = cs.slew;
-      let r = cs.r;
-      if (to) {
-        const a = to.x !== undefined ? crane.aim(to.x, to.z) : to;
-        slew = to.dir ? a.slew : cs.slew + wrap(a.slew - cs.slew);
-        r = a.r;
-      }
-      if (slew !== cs.slew) A.tween(st, 'slew', t0, t1, slew, 'io', cs.slew);
-      if (r !== cs.r) A.tween(st, 'trolley', t0, t1, r, 'io', cs.r);
-      if (hook !== undefined && hook !== cs.hook) A.tween(st, 'hook', t0, t1, hook, 'io', cs.hook);
-      cs = { slew, r, hook: hook === undefined ? cs.hook : hook, t: t1 };
-    };
-    /** `obj` rides on the hook between t0 and t1; before it stands at `from`, after at `to`. dy: its origin below the hook. */
-    const ride = (obj, t0, t1, from, to, dy) => {
-      A.each((t) => {
-        if (t < t0) obj.position.copy(from);
-        else if (t <= t1) obj.position.set(crane.hook.x, crane.hook.y - dy, crane.hook.z);
-        else obj.position.copy(to);
-      });
-    };
+    crane.cs = { slew: S0, r: 10, hook: 24, t: tRe };
+    const { go, ride } = crane;
 
     // it turns: the hook reaches everywhere
     const ringGeo = new THREE.RingGeometry(crane.jibLength - 0.5, crane.jibLength + 0.25, 96);
