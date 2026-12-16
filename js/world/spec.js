@@ -100,3 +100,29 @@ export const PILES = [
   [-2.9, 2.5], [-0.2, 2.5], [2.4, 2.5], [-2.9, 6.7], [-0.2, 6.7], [2.4, 6.7],
 ];
 export const PILE = { r: 0.3, depth: 11 };
+
+/**
+ * The foundation: a grid of concrete on the floor of the pit, over a thin
+ * layer of lean concrete. A cap sits on every pile, and beams tie the caps
+ * together under the walls and between the columns. Its top carries the
+ * ground-floor slab.
+ */
+export const FOUND = {
+  lean: 0.05,                // lean concrete on the floor of the pit
+  top: B.y0 - B.slab,        // top of caps and beams = underside of the ground slab
+  cap: 1.1,                  // a cap is a square of this side
+  beam: 0.4,                 // width of a beam
+  barsTop: B.y0 + 1.0,       // starter bars for columns and walls end here
+  slabArea: { x0: -10.7, x1: 10.7, z0: -7.7, z1: 7.7 }, // the lean concrete
+};
+
+/** Ground beams, by their centre lines: [x0, z0, x1, z1]. */
+export const GROUND_BEAMS = [
+  [-9.8, 6.8, 9.8, 6.8], [-9.8, -6.8, 9.8, -6.8], [-9.8, -6.8, -9.8, 6.8], [9.8, -6.8, 9.8, 6.8],
+  [-5, -6.8, -5, 6.8], [5, -6.8, 5, 6.8], [0, -6.8, 0, 2.3], [-6.75, 0, 6.75, 0],
+  // under the walls of the protected rooms
+  [-9.8, -1.55, -6.75, -1.55], [-9.8, 1.55, -6.75, 1.55], [-6.75, -1.55, -6.75, 1.55],
+  [6.75, -1.55, 9.8, -1.55], [6.75, 1.55, 9.8, 1.55], [6.75, -1.55, 6.75, 1.55],
+  // under the walls of the core
+  [-3.1, 2.3, 2.6, 2.3], [-3.1, 2.3, -3.1, 6.8], [0.2, 2.3, 0.2, 6.8], [2.6, 2.3, 2.6, 6.8], [0.2, 4.3, 2.6, 4.3],
+];

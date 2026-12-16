@@ -84,7 +84,10 @@ export class Anim {
 
   /** The property jumps to v at time t. */
   set(target, key, t, v) {
-    this.channel(target, key).add(t, v, null);
+    const c = this.channel(target, key);
+    const next = c.keys.find((k) => k.t > t + 1e-6);
+    if (next && next.ease) console.warn(`a jump of "${key}" at ${t.toFixed(2)}s falls inside a tween that ends at ${next.t.toFixed(2)}s`);
+    c.add(t, v, null);
   }
 
   /** The property goes to `to` between t0 and t1. `from` defaults to its value at t0. */

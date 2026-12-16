@@ -1,0 +1,543 @@
+// Chapter 5 — pile caps and ground beams: lean concrete on the floor of the
+// pit, formwork, cages, a pour through a boom pump, curing, stripping and
+// waterproofing. The result is a grid of concrete that ties the piles together.
+
+import * as THREE from '../vendor/three.module.js';
+import { BoxBatch, stretchBox, cyl, mesh } from '../world/geo.js';
+import { own } from '../world/mats.js';
+import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE } from '../world/spec.js';
+import { foundationPlan } from '../world/foundation.js';
+import { concretePump, mixerTruck } from '../world/vehicles.js';
+import { person } from '../world/people.js';
+
+const beats = [
+  ['start', 'הכלונסאות עומדים באדמה. עכשיו צריך לחבר אותם זה לזה, ואל הבניין.'],
+  ['plan', 'על כל כלונס ייבנה *ראש כלונס*, גוש בטון רחב. ביניהם יעברו *קורות יסוד*.', { hold: 1 }],
+  ['trim', 'קודם מסתתים את ראש כל כלונס, עד שנחשף בטון חזק ונקי.', { hold: 1 }],
+  ['pump', '*משאבת בטון* נעמדת בחצר, ופורשת זרוע ארוכה מעל הבור.', { hold: 2.5 }],
+  ['lean', 'דרכה יוצקים שכבה דקה של *בטון רזה*, בטון חלש וזול. זה משטח ישר ונקי לעבודה.', { hold: 2.5 }],
+  ['form', 'עכשיו בונים *טפסנות*: תבניות מלוחות עץ, שלתוכן ייצקו את הבטון.', { hold: 2.5 }],
+  ['rebar', 'בתוך התבניות קושרים כלובי זיון, ומחברים אותם לקוצים של הכלונסאות.', { hold: 1.5 }],
+  ['starters', 'במקום שבו יעמדו עמודים וקירות, משאירים קוצים חדשים שפונים למעלה.', { hold: 1 }],
+  ['pour', 'מערבל אחרי מערבל שופך בטון אל המשאבה, והזרוע ממלאת את התבניות.', { hold: 4 }],
+  ['vib', 'פועל טובל בבטון *מרטט*: מוט רועד, שמוציא ממנו את בועות האוויר.', { hold: 3.5 }],
+  ['cure', 'בימים הראשונים מרטיבים את הבטון, כדי שלא יתייבש מהר וייסדק. זו ה*אשפרה*.', { hold: 1 }],
+  ['strip', 'אחרי כמה ימים מפרקים את התבניות. רשת של בטון קושרת עכשיו את כל הכלונסאות.', { hold: 2 }],
+  ['seal', 'לסיום מורחים על הבטון *זפת* שחורה, שלא נותנת למי האדמה לחדור אליו.', { hold: 2.5 }],
+];
+
+const BANDS = 8;
+const BX0 = -10.4;
+const BW = 20.8 / BANDS;
+const band = (x) => Math.min(BANDS - 1, Math.max(0, Math.floor((x - BX0) / BW)));
+const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+export default {
+  id: 'foundations',
+  number: 5,
+  title: 'ראשי כלונסאות וקורות יסוד',
+  beats,
+
+  build({ scene, A, M, T, cam, world, label }) {
+    const g = new THREE.Group();
+    g.name = 'foundations';
+    scene.add(g);
+    const F = -PIT.depth;
+    const plan = foundationPlan();
+    const Y0 = plan.y0;
+    const Y1 = plan.y1;
+    const HF = Y1 - Y0;
+    const [px, pz] = [0, -0.4]; // the pile that is shown from close by
+
+    // ---- the roller leaves --------------------------------------------------------------
+    const tS = T.start.t0;
+    const rl = world.roller;
+    world.gate.open(tS + 0.6);
+    rl.drive(tS + 0.4, tS + 6.4, [[20.3, -7.5], [19.9, -3], [18.6, 5], [18.3, 11], [17.4, 14.3], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
+    A.hide(rl.g, tS + 6.4);
+
+    // ---- what is going to be built, in orange ---------------------------------------------
+    const ghostMat = new THREE.MeshStandardMaterial({ color: 0xffa033, emissive: 0x7a3d05, roughness: 0.8, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+    const gb = new BoxBatch();
+    for (const [x0, x1, z0, z1] of plan.rects) gb.span(x0, Y0, z0, x1, Y1, z1);
+    const ghost = mesh(gb.build(), ghostMat, { cast: false, receive: false });
+    ghost.renderOrder = 30;
+    ghost.visible = false;
+    g.add(ghost);
+    const tPl = T.plan.t0;
+    A.show(ghost, tPl + 0.3);
+    A.tween(ghostMat, 'opacity', tPl + 0.3, tPl + 1.3, 0.7, 'io', 0);
+    A.tween(ghostMat, 'opacity', T.plan.end - 1.3, T.plan.end - 0.6, 0);
+    A.hide(ghost, T.plan.end - 0.6);
+    label('ראש כלונס', new THREE.Vector3(-9.8, Y1 + 0.4, -6.8), tPl + 1.2, T.plan.end - 0.9);
+    label('קורת יסוד', new THREE.Vector3(2.5, Y1 + 0.4, -6.8), tPl + 3.4, T.plan.end - 0.9);
+
+    // ---- trimming the head of a pile -------------------------------------------------------
+    const tT = T.trim.t0;
+    const breaker = new THREE.Group();
+    const bk = new BoxBatch();
+    bk.add(0, 0.62, 0, 0.16, 0.5, 0.2); // body
+    bk.add(0, 0.9, 0, 0.08, 0.08, 0.5); // handles
+    breaker.add(bk.mesh(M.yellow));
+    breaker.add(mesh(new BoxBatch().add(0, 0.2, 0, 0.04, 0.4, 0.04).build(), M.steelDark));
+    breaker.position.set(px + 0.2, F, pz + 0.12);
+    breaker.rotation.z = -0.16;
+    const trimmer = person({ vest: 'vestOrange', helmet: 'helmetYellow' });
+    trimmer.position.set(px + 0.72, F, pz + 0.12);
+    trimmer.rotation.y = Math.PI;
+    trimmer.pose({ armL: 0.75, armR: 0.75 });
+    g.add(breaker, trimmer);
+    A.span(breaker, tT - 0.6, T.trim.end + 0.3);
+    A.span(trimmer, tT - 0.6, T.trim.end + 0.3);
+    A.each((t) => {
+      if (!breaker.visible) return;
+      const on = t > tT + 0.3 && t < T.trim.end - 0.6;
+      breaker.position.y = F + (on ? Math.abs(Math.sin(t * 55)) * 0.03 : 0.03);
+    });
+    const chips = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * 6.283 + 0.4;
+      const rr = 0.32 + (i % 3) * 0.11;
+      const s = 0.05 + (i % 4) * 0.015;
+      const c = mesh(new BoxBatch().add(0, s / 2, 0, s * 1.4, s, s, a).build(), M.concrete);
+      c.position.set(px + Math.cos(a) * rr, F, pz + Math.sin(a) * rr);
+      g.add(c);
+      A.pop(c, tT + 0.6 + i * 0.35, 0.2);
+      chips.push(c);
+    }
+    // the trimmed heads: rough, pale concrete
+    const heads = new THREE.Group();
+    const headGeo = new THREE.CircleGeometry(PILE.r + 0.012, 20);
+    headGeo.rotateX(-Math.PI / 2);
+    const first = mesh(headGeo, M.concrete, { pos: [px, F + 0.016, pz], cast: false });
+    g.add(first);
+    A.show(first, tT + 2.4);
+    const hb = new BoxBatch();
+    for (const [x, z] of PILES) hb.add(x, F + 0.014, z, 0.5, 0.004, 0.5);
+    const others = hb.mesh(M.concrete, { cast: false });
+    g.add(others);
+    A.show(others, T.trim.end);
+    label('ראש הכלונס', new THREE.Vector3(px - 0.5, F + 0.25, pz), tT + 0.8, T.trim.end - 0.4);
+
+    // ---- the pump ------------------------------------------------------------------------------
+    const tPu = T.pump.t0;
+    const pump = concretePump(A, {});
+    g.add(pump.g);
+    world.pump = pump;
+    const PUMP = [18.8, -3];
+    const inPath = [[60, 18.6], [30, 18.5], [22.5, 17.2], [19.5, 13.5], [18.8, 7], PUMP];
+    A.show(pump.g, tPu - 4.2);
+    pump.place(0, 60, 18.6, 180);
+    pump.drive(tPu - 4.2, tPu + 0.5, inPath, { ease: 'io' });
+    A.tween(pump.state, 'legs', tPu + 0.6, tPu + 1.7, 1, 'io', 0);
+    label('משאבת בטון', () => pump.g.position.clone().add(new THREE.Vector3(0, 4.9, 0)), tPu + 0.3, tPu + 3.6);
+    const tgt = pump.boom.target;
+    const boom = (t0, t1, to) => A.tween(pump.boom, 'on', t0, t1, to);
+
+    // ---- lean concrete ----------------------------------------------------------------------------
+    const tL = T.lean.t0;
+    const SA = FOUND.slabArea;
+    const leanMat = own(M.leanConcrete, { color: new THREE.Color(0.62, 0.62, 0.6), roughness: 0.4 });
+    const lean = stretchBox(SA.x0, F, SA.z0, SA.x0, Y0, SA.z1, leanMat, { cast: false });
+    lean.visible = false;
+    g.add(lean);
+    const lp = { v: 0 };
+    const tL0 = tL + 0.6;
+    const tL1 = T.lean.end - 1.2;
+    const leanAt = (v, out) => out.set(SA.x0 + (SA.x1 - SA.x0) * v + 0.2, Y0 + 0.5, 6.6 * Math.sin(v * Math.PI * 9));
+    boom(tPu + 1.5, tPu + 5.6, 1);
+    A.tween(lp, 'v', tL0, tL1, 1, 'lin', 0);
+    A.show(lean, tL0);
+    A.stretch(lean, tL0, tL1, { x1: SA.x1 }, 'lin');
+    A.tween(pump.state, 'flow', tL0 - 0.2, tL0 + 0.2, 1, 'io', 0);
+    A.tween(pump.state, 'flow', tL1, tL1 + 0.3, 0);
+    for (const k of ['r', 'g', 'b']) A.tween(leanMat.color, k, tL1, tL1 + 4, 1, 'io');
+    A.tween(leanMat, 'roughness', tL1, tL1 + 4, 0.95);
+    label('בטון רזה', new THREE.Vector3(-6, Y0 + 0.2, 2), tL + 3.2, T.lean.end);
+    const tF = T.form.t0;
+    boom(tL1 + 0.5, tF + 2.6, 0);
+
+    // ---- formwork ----------------------------------------------------------------------------------
+    const forms = [];
+    const coats = [];
+    for (let i = 0; i < BANDS; i++) {
+      const ply = new BoxBatch();
+      const wood = new BoxBatch();
+      const coat = new BoxBatch();
+      for (const e of plan.edges) {
+        const mx = (e.a[0] + e.b[0]) / 2;
+        const mz = (e.a[1] + e.b[1]) / 2;
+        if (band(mx) !== i) continue;
+        const [nx, nz] = e.n;
+        const alongX = nx === 0;
+        const H = HF + 0.07;
+        const yc = H / 2; // relative to Y0
+        const size = (t, h, len = e.len) => (alongX ? [len, h, t] : [t, h, len]);
+        ply.add(mx + nx * 0.011, yc, mz + nz * 0.011, ...size(0.022, H));
+        coat.add(mx + nx * 0.005, (HF - 0.01) / 2, mz + nz * 0.005, ...size(0.012, HF - 0.01, e.len + 0.02));
+        for (const y of [0.3, 1.15]) wood.add(mx + nx * 0.125, y, mz + nz * 0.125, ...size(0.05, 0.1));
+        const n = Math.max(1, Math.round(e.len / 0.6));
+        for (let k = 0; k < n; k++) {
+          const s = ((k + 0.5) / n - 0.5) * e.len;
+          const sx = mx + (alongX ? s : 0);
+          const sz = mz + (alongX ? 0 : s);
+          wood.add(sx + nx * 0.062, yc, sz + nz * 0.062, ...size(0.08, H, 0.06));
+        }
+        if (e.len >= 1.0) {
+          const nb = Math.max(1, Math.round(e.len / 2.0));
+          for (let k = 0; k < nb; k++) {
+            const s = ((k + 0.5) / nb - 0.5) * e.len;
+            const bx = mx + (alongX ? s : 0);
+            const bz = mz + (alongX ? 0 : s);
+            if (plan.inside(bx + nx * 0.8, bz + nz * 0.8) || plan.inside(bx + nx * 1.5, bz + nz * 1.5)) continue;
+            wood.bar([bx + nx * 0.16, 1.1, bz + nz * 0.16], [bx + nx * 0.7, 0.03, bz + nz * 0.7], 0.05, 0.07);
+            wood.add(bx + nx * 0.74, 0.08, bz + nz * 0.74, 0.07, 0.16, 0.07);
+          }
+        }
+      }
+      const fg = new THREE.Group();
+      fg.add(ply.mesh(M.formFace), wood.mesh(M.wood));
+      fg.position.y = Y0;
+      fg.visible = false;
+      g.add(fg);
+      forms.push(fg);
+      const cm = coat.mesh(M.bitumen, { cast: false });
+      cm.position.y = Y0;
+      cm.visible = false;
+      g.add(cm);
+      coats.push(cm);
+    }
+    A.stagger(BANDS, tF + 0.8, T.form.end - 0.8, (i, a, b) => A.drop(forms[i], a, a + Math.min(1.1, b - a), 2.6), 0.55);
+    label('טפסנות', new THREE.Vector3(-9.8, Y1 + 0.5, 6.8), tF + 2.2, T.form.end);
+
+    // ---- reinforcement ---------------------------------------------------------------------------
+    const tR = T.rebar.t0;
+    const cages = [];
+    const yb = 0.07;
+    const yt = HF - 0.07;
+    for (let i = 0; i < BANDS; i++) {
+      const b = new BoxBatch();
+      const bx0 = i === 0 ? -99 : BX0 + i * BW;
+      const bx1 = i === BANDS - 1 ? 99 : BX0 + (i + 1) * BW;
+      for (const [x0, z0, x1, z1] of GROUND_BEAMS) {
+        const alongX = z0 === z1;
+        let a = alongX ? Math.max(x0, bx0) : z0;
+        let c = alongX ? Math.min(x1, bx1) : z1;
+        if (!alongX && (x0 < bx0 || x0 >= bx1)) continue;
+        if (c - a < 0.05) continue;
+        const len = c - a;
+        const mid = (a + c) / 2;
+        for (const u of [-0.14, 0.14]) {
+          for (const y of [yb, HF / 2, yt]) {
+            if (alongX) b.add(mid, y, z0 + u, len, 0.026, 0.026);
+            else b.add(x0 + u, y, mid, 0.026, 0.026, len);
+          }
+        }
+        for (let s = Math.ceil(a / 0.3) * 0.3; s < c; s += 0.3) {
+          for (const u of [-0.16, 0.16]) {
+            if (alongX) b.add(s, HF / 2, z0 + u, 0.016, yt - yb + 0.05, 0.016);
+            else b.add(x0 + u, HF / 2, s, 0.016, yt - yb + 0.05, 0.016);
+          }
+          for (const y of [yb - 0.02, yt + 0.02]) {
+            if (alongX) b.add(s, y, z0, 0.016, 0.016, 0.34);
+            else b.add(x0, y, s, 0.34, 0.016, 0.016);
+          }
+        }
+      }
+      for (const [x, z] of PILES) {
+        if (band(x) !== i) continue;
+        const h = FOUND.cap / 2 - 0.08;
+        for (const [ux, uz] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) b.add(x + ux * h, HF / 2, z + uz * h, 0.026, yt - yb, 0.026);
+        for (const y of [yb, HF * 0.36, HF * 0.66, yt]) {
+          for (const s of [-1, 1]) {
+            b.add(x, y, z + s * (h + 0.02), 2 * h + 0.06, 0.018, 0.018);
+            b.add(x + s * (h + 0.02), y, z, 0.018, 0.018, 2 * h + 0.06);
+          }
+        }
+        for (const u of [-0.3, 0, 0.3]) {
+          b.add(x + u, yb + 0.03, z, 0.022, 0.022, 2 * h);
+          b.add(x, yb + 0.055, z + u, 2 * h, 0.022, 0.022);
+        }
+      }
+      const cg = b.mesh(M.rebar);
+      cg.position.y = Y0;
+      cg.visible = false;
+      g.add(cg);
+      cages.push(cg);
+    }
+    A.stagger(BANDS, tR + 0.5, T.rebar.end - 1.4, (i, a, b) => A.drop(cages[i], a, a + Math.min(1.0, b - a), 2.2), 0.5);
+    label('כלוב זיון', new THREE.Vector3(-5, Y1 + 0.35, 0), T.rebar.end - 2.6, T.rebar.end);
+
+    // ---- starter bars for the columns and the walls ----------------------------------------
+    const tSt = T.starters.t0;
+    const TOP = FOUND.barsTop;
+    const BOT = Y0 + 0.12;
+    const colBars = new BoxBatch();
+    for (const [x, z, sx, sz] of COLUMNS) {
+      const hx = sx / 2 - 0.05;
+      const hz = sz / 2 - 0.05;
+      const pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz], ...(sx > sz ? [[0, -hz], [0, hz]] : sz > sx ? [[-hx, 0], [hx, 0]] : [])];
+      for (const [ux, uz] of pts) colBars.add(x + ux, (TOP + BOT) / 2, z + uz, 0.03, TOP - BOT, 0.03);
+      for (const y of [Y1 + 0.25, Y1 + 0.65, Y1 + 1.05]) {
+        for (const s of [-1, 1]) {
+          colBars.add(x, y, z + s * (hz + 0.02), 2 * hx + 0.06, 0.018, 0.018);
+          colBars.add(x + s * (hx + 0.02), y, z, 0.018, 0.018, 2 * hz + 0.06);
+        }
+      }
+    }
+    const wallBars = (rects) => {
+      const b = new BoxBatch();
+      for (const { r, open } of rects) {
+        const [x0, x1, z0, z1] = r;
+        const alongX = x1 - x0 > z1 - z0;
+        const a0 = alongX ? x0 : z0;
+        const a1 = alongX ? x1 : z1;
+        const c = alongX ? (z0 + z1) / 2 : (x0 + x1) / 2;
+        const h = (alongX ? z1 - z0 : x1 - x0) / 2 - 0.045;
+        const n = Math.max(2, Math.round((a1 - a0 - 0.1) / 0.3));
+        for (const u of [-h, h]) {
+          for (let k = 0; k <= n; k++) {
+            const s = a0 + 0.05 + ((a1 - a0 - 0.1) * k) / n;
+            if (open && open.y0 === 0 && s > open.a0 && s < open.a1) continue;
+            if (alongX) b.add(s, (TOP + BOT) / 2, c + u, 0.024, TOP - BOT, 0.024);
+            else b.add(c + u, (TOP + BOT) / 2, s, 0.024, TOP - BOT, 0.024);
+          }
+          for (const y of [Y1 + 0.45, Y1 + 0.95]) {
+            if (alongX) b.add((a0 + a1) / 2, y, c + u * 1.0 + Math.sign(u) * 0.02, a1 - a0 - 0.06, 0.016, 0.016);
+            else b.add(c + u + Math.sign(u) * 0.02, y, (a0 + a1) / 2, 0.016, 0.016, a1 - a0 - 0.06);
+          }
+        }
+      }
+      return b;
+    };
+    const mamadRects = MAMAD.boxes.flatMap(({ x0, x1, z0, z1 }) => {
+      const t = MAMAD.t;
+      return [{ r: [x0, x1, z0, z0 + t] }, { r: [x0, x1, z1 - t, z1] }, { r: [x0, x0 + t, z0 + t, z1 - t] }, { r: [x1 - t, x1, z0 + t, z1 - t] }];
+    });
+    const starters = [colBars.mesh(M.rebar), wallBars(mamadRects).mesh(M.rebar), wallBars(CORE.walls).mesh(M.rebar)];
+    starters.forEach((s, i) => {
+      s.visible = false;
+      g.add(s);
+      A.drop(s, tSt + 0.5 + i * 1.3, tSt + 1.4 + i * 1.3, 1.6);
+    });
+    label('קוצים לעמוד', new THREE.Vector3(5, TOP + 0.2, 0), tSt + 1.4, T.starters.end);
+    label('קוצים לקירות', new THREE.Vector3(-0.2, TOP + 0.2, 4.6), tSt + 4.0, T.starters.end);
+
+    // ---- the pour -------------------------------------------------------------------------------------
+    const tPo = T.pour.t0;
+    const tV = T.vib.t0;
+    // the hose visits the piles band by band, from the far west towards the pump
+    const cols = new Map();
+    for (const [x, z] of PILES) {
+      const k = band(x);
+      if (!cols.has(k)) cols.set(k, []);
+      cols.get(k).push([x, z]);
+    }
+    const route = [];
+    [...cols.keys()].sort((a, b) => a - b).forEach((k, i) => {
+      const list = cols.get(k).sort((p, q) => (i % 2 ? q[1] - p[1] : p[1] - q[1]));
+      route.push(...list);
+    });
+    const cum = [0];
+    for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
+    const total = cum[cum.length - 1];
+    const routeAt = (v, out) => {
+      const s = Math.min(total, Math.max(0, v * total));
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < s) i++;
+      const u = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+      return out.set(route[i - 1][0] + (route[i][0] - route[i - 1][0]) * u, Y1 + 0.45, route[i - 1][1] + (route[i][1] - route[i - 1][1]) * u);
+    };
+    const tP0 = tPo + 3.6;
+    const tP1 = T.vib.end - 1.6;
+    const pp = { v: 0 };
+    A.tween(pp, 'v', tP0, tP1, 1, 'lin', 0);
+    // the time at which the hose is nearest to a point
+    const _v = new THREE.Vector3();
+    const whenNear = (x, z) => {
+      let best = 0;
+      let bd = 1e9;
+      for (let k = 0; k <= 400; k++) {
+        routeAt(k / 400, _v);
+        const d = Math.hypot(_v.x - x, _v.z - z);
+        if (d < bd - 1e-9) {
+          bd = d;
+          best = k / 400;
+        }
+      }
+      return tP0 + best * (tP1 - tP0);
+    };
+    // the boom follows the lean concrete, then the route of the pour
+    A.each((t) => {
+      if (t < (tL1 + tPo) / 2) leanAt(lp.v, tgt);
+      else routeAt(pp.v, tgt);
+    });
+    boom(tPo + 0.4, tP0 - 0.2, 1);
+    A.tween(pump.state, 'flow', tP0 - 0.2, tP0 + 0.2, 1);
+    A.tween(pump.state, 'flow', tP1, tP1 + 0.3, 0);
+
+    // the concrete: every cap, and every beam cut into pieces, rises as the hose passes
+    const conc = own(M.concrete, { color: new THREE.Color(0.6, 0.61, 0.6), roughness: 0.35 });
+    const pieces = [...plan.caps];
+    const cuts = { x: [-7.5, -2.5, 2.5, 7.5], z: [-3.4, 3.4] };
+    for (const [x0, x1, z0, z1] of plan.beams) {
+      const alongX = x1 - x0 > z1 - z0;
+      const marks = [alongX ? x0 : z0, ...(alongX ? cuts.x : cuts.z).filter((c) => c > (alongX ? x0 : z0) + 0.3 && c < (alongX ? x1 : z1) - 0.3), alongX ? x1 : z1];
+      for (let i = 0; i < marks.length - 1; i++) pieces.push(alongX ? [marks[i], marks[i + 1], z0, z1] : [x0, x1, marks[i], marks[i + 1]]);
+    }
+    const rising = new THREE.Group();
+    g.add(rising);
+    let tFull = tP0;
+    for (const [x0, x1, z0, z1] of pieces) {
+      const sb = stretchBox(x0, Y0, z0, x1, Y0 + 0.01, z1, conc, { cast: false });
+      sb.visible = false;
+      rising.add(sb);
+      const t = whenNear((x0 + x1) / 2, (z0 + z1) / 2);
+      A.show(sb, t - 0.3);
+      A.stretch(sb, t - 0.3, t + 1.5, { y1: Y1 }, 'lin');
+      tFull = Math.max(tFull, t + 1.5);
+    }
+    // once it is all in, one mesh takes over
+    const solid = new BoxBatch();
+    for (const [x0, x1, z0, z1] of plan.rects) solid.span(x0, Y0, z0, x1, Y1, z1);
+    const concrete = solid.mesh(conc);
+    concrete.visible = false;
+    g.add(concrete);
+    const tDone = tFull + 0.2;
+    A.show(concrete, tDone);
+    A.hide(rising, tDone);
+    for (const c of cages) A.hide(c, tDone);
+    for (const p of world.piles) A.hide(p.bars, tDone);
+
+    // the mixers: one after the other they back up to the hopper
+    const stand = [PUMP[0], PUMP[1] + pump.HOPPER + 5.98];
+    const mixers = [world.mixer, mixerTruck(A, { paint: 'blue' })];
+    g.add(mixers[1].g);
+    mixers[1].g.visible = false;
+    const half = (tP0 + tP1) / 2;
+    const visits = [[tPo - 3.4, half - 0.4], [half + 0.2, tP1 + 1.2]];
+    visits.forEach(([a, b], i) => {
+      const mx = mixers[i];
+      mx.state.drop = 0.3;
+      A.show(mx.g, a);
+      mx.place(a - 0.01, 60, 18.6, 180);
+      mx.drive(a, a + 2.2, [[60, 18.6], [30, 18.6], [9, 18.5]], { ease: 'out' });
+      mx.drive(a + 2.3, a + 5.4, [[9, 18.5], [13.5, 17.9], [17.3, 15.6], [18.7, 12], stand], { reverse: true });
+      A.tween(mx.state, 'chute', a + 5.4, a + 6.0, 1);
+      A.tween(mx.state, 'pour', a + 6.0, a + 6.3, 1);
+      A.tween(mx.state, 'pour', b - 0.9, b - 0.6, 0);
+      A.tween(mx.state, 'chute', b - 0.6, b, 0);
+      mx.drive(b, b + 3.4, [stand, [18.6, 11.5], [17.4, 14.6], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
+      A.hide(mx.g, b + 3.4);
+    });
+    label('מערבל', () => mixers[0].g.position.clone().add(new THREE.Vector3(0, 4.3, 0)), tPo + 0.6, tPo + 4.4);
+
+    // ---- the vibrator --------------------------------------------------------------------------------
+    const VX = -5;
+    const VZ = -3.4;
+    if (whenNear(VX, VZ) + 1.5 > tV) console.warn('the vibrator works before the concrete is there');
+    const vibMan = person({ vest: 'vest', helmet: 'helmet' });
+    const VY = HF + 0.11; // he stands on a board laid across the forms
+    vibMan.position.set(VX, Y0 + VY, VZ - 0.9);
+    vibMan.rotation.y = -Math.PI / 2;
+    const board = mesh(new BoxBatch().add(VX, Y0 + VY - 0.02, VZ - 0.9, 1.1, 0.04, 0.32).build(), M.wood);
+    const ROD = 2.0;
+    const poker = cyl(0.028, ROD, M.steelDark, { seg: 8 });
+    poker.geometry.translate(0, ROD / 2, 0);
+    const motor = mesh(new BoxBatch().add(0, 0.17, 0, 0.42, 0.34, 0.3).add(0, 0.4, 0, 0.3, 0.05, 0.05).build(), M.red);
+    motor.position.set(VX + 1.1, Y0, VZ - 0.7);
+    g.add(vibMan, poker, motor, board);
+    for (const o of [vibMan, poker, motor, board]) A.span(o, tV - 1.2, T.vib.end + 0.4);
+    A.each((t) => {
+      if (!poker.visible) return;
+      const cyc = ((t - tV) % 2.4 + 2.4) % 2.4;
+      const dip = cyc < 0.5 ? smooth(cyc / 0.5) : cyc < 1.7 ? 1 : cyc < 2.1 ? 1 - smooth((cyc - 1.7) / 0.4) : 0;
+      const step = Math.floor((t - tV + 2.4) / 2.4);
+      poker.position.set(VX - 0.08 + 0.08 * (step % 3) + Math.sin(t * 70) * 0.004 * dip, Y1 + 0.15 - 0.9 * dip, VZ - 0.42);
+      vibMan.pose({ armL: 2.2 - 1.3 * dip, armR: 2.2 - 1.3 * dip });
+    });
+    label('מרטט', () => new THREE.Vector3(VX, poker.position.y + ROD + 0.1, VZ - 0.42), tV + 1.0, tV + 5);
+
+    // ---- curing ------------------------------------------------------------------------------------------
+    const tC = T.cure.t0;
+    const tEnd = Math.max(tDone, tP1) + 0.3;
+    boom(tEnd, tEnd + 2.6, 0);
+    A.tween(pump.state, 'legs', tEnd + 2.6, tEnd + 3.6, 0);
+    pump.drive(tEnd + 3.7, tEnd + 7.5, [PUMP, [18.8, 7], [19.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    pump.drive(tEnd + 7.6, tEnd + 11, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
+    A.hide(pump.g, tEnd + 11);
+    world.gate.close(tEnd + 9);
+    for (const k of ['r', 'g', 'b']) A.tween(conc.color, k, tC + 1, T.cure.end + 2, 1, 'io');
+    A.tween(conc, 'roughness', tC + 1, T.cure.end + 2, 0.92);
+    const sprayer = person({ vest: 'vestOrange', helmet: 'helmet' });
+    sprayer.position.set(1.6, Y1, 0);
+    sprayer.pose({ armL: 1.0, armR: 1.0 });
+    const water = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }));
+    water.geometry.translate(0, -1.2, 0);
+    water.position.set(0.5, 1.05, 0);
+    water.rotation.z = Math.PI / 2 - 0.42; // the spray leaves the hand forwards and falls
+    const hoseLine = mesh(new BoxBatch().bar([0.45, 1.05, 0], [0.1, 0.95, 0.3], 0.035).bar([0.1, 0.95, 0.3], [-0.5, 0.02, 0.2], 0.035).bar([-0.5, 0.02, 0.2], [-6, 0.02, 0.15], 0.035).build(), M.green);
+    sprayer.add(water, hoseLine);
+    g.add(sprayer);
+    A.span(sprayer, tC - 0.3, T.cure.end + 0.4);
+    A.each((t) => {
+      if (!sprayer.visible) return;
+      sprayer.rotation.y = Math.sin((t - tC) * 1.1) * 0.5;
+    });
+    label('אשפרה', new THREE.Vector3(3.2, Y1 + 1.5, 0), tC + 3.5, T.cure.end);
+
+    // ---- stripping the forms ------------------------------------------------------------------------
+    const tX = T.strip.t0;
+    A.stagger(BANDS, tX + 0.6, tX + 5.2, (i, a, b) => A.lift(forms[BANDS - 1 - i], a, a + Math.min(1.0, b - a), 2.6), 0.55);
+
+    // ---- waterproofing --------------------------------------------------------------------------------
+    const tW = T.seal.t0;
+    A.stagger(BANDS, tW + 0.6, T.seal.end - 2.2, (i, a, b) => A.grow(coats[i], a, b, 'y'), 0.4);
+    label('זפת', new THREE.Vector3(-9.8, Y1 + 0.5, -6.8), tW + 3, T.seal.end);
+
+    // ---- the crew ---------------------------------------------------------------------------------------
+    const spots = [[-7.5, -4.3, 0.3], [-2.4, -3.6, 2.2], [2.6, -4.1, 4.0], [7.5, 4.4, 1.2], [-7.4, 4.5, 5.1], [2.5, 1.1, 3.0], [7.4, -4.2, 0.9]];
+    const crew = spots.map(([x, z, ry], i) => {
+      const p = person({ vest: i % 2 ? 'vestOrange' : 'vest', helmet: i % 3 ? 'helmet' : 'helmetYellow' });
+      p.position.set(x, Y0, z);
+      p.rotation.y = ry;
+      g.add(p);
+      A.span(p, tF + 0.4 + i * 0.3, T.seal.end + 0.6);
+      return p;
+    });
+    A.each((t) => {
+      if (!crew[0].visible && !crew[crew.length - 1].visible) return;
+      crew.forEach((p, i) => p.pose({ armL: 0.9 + 0.5 * Math.sin(t * 2.6 + i * 1.7), armR: 0.9 + 0.5 * Math.cos(t * 2.2 + i) }));
+    });
+
+    world.found = { plan, concrete, mat: conc, lean, coats, starters, y0: Y0, y1: Y1 };
+
+    // ---- the camera -----------------------------------------------------------------------------------
+    cam.cut(tS - 0.8, { az: -26, el: 28, d: 72, at: [2, -1, 0], fov: 30 });
+    cam.to(tS, T.start.end - 0.2, { az: -14, el: 32, d: 64, at: [1, -1, 0] });
+    cam.to(tPl, tPl + 2.4, { az: -4, el: 52, d: 62, at: [0, -1, 0.5] });
+    cam.cut(tT - 0.4, { az: 16, el: 22, d: 11, at: [px + 0.2, F + 0.6, pz], fov: 30 });
+    cam.to(tT, T.trim.end - 0.6, { az: 8, el: 24, d: 10, at: [px + 0.2, F + 0.6, pz] }, 'lin');
+    cam.cut(tPu - 0.3, { az: 4, el: 17, d: 40, at: [16.5, 2.5, -2], fov: 30 });
+    cam.to(tPu + 1.6, tPu + 6.2, { az: 22, el: 19, d: 86, at: [6, 6, -2] });
+    cam.to(tL, tL + 3, { az: 22, el: 30, d: 80, at: [3, 2, 0] });
+    cam.to(tL + 3.2, T.lean.end, { az: 12, el: 34, d: 76, at: [2, 1, 0] }, 'lin');
+    cam.to(tF, tF + 2.4, { az: -14, el: 30, d: 54, at: [0, -1, 0] });
+    cam.to(tF + 2.6, T.form.end, { az: 6, el: 32, d: 50, at: [0, -1, 0] }, 'lin');
+    cam.to(tR, tR + 2.5, { az: 22, el: 30, d: 34, at: [-3, -1, 0] });
+    cam.to(tR + 3.2, T.rebar.end - 1, { az: 30, el: 30, d: 13, at: [-5, -0.7, 0] });
+    cam.to(tSt, tSt + 2.2, { az: 24, el: 30, d: 26, at: [3, 0, 1] });
+    cam.to(tSt + 2.6, T.starters.end - 0.8, { az: 6, el: 31, d: 26, at: [0, 0, 2.5] });
+    cam.cut(tPo - 0.3, { az: 40, el: 18, d: 86, at: [8, 5, 0], fov: 30 });
+    cam.to(tPo + 3, T.pour.end - 0.6, { az: 24, el: 30, d: 78, at: [3, 3, 0] });
+    cam.cut(tV - 0.3, { az: 26, el: 20, d: 12, at: [VX, 0.7, VZ - 0.5], fov: 30 });
+    cam.to(tV, tV + 5, { az: 14, el: 23, d: 10.5, at: [VX, 0.7, VZ - 0.5] }, 'lin');
+    cam.cut(tV + 5.4, { az: -8, el: 38, d: 70, at: [1, 0, 0], fov: 30 });
+    cam.to(tV + 5.5, T.vib.end - 0.6, { az: 4, el: 36, d: 66, at: [1, 0, 0] }, 'lin');
+    cam.cut(tC - 0.3, { az: 30, el: 22, d: 12, at: [2.6, 0.8, 0], fov: 30 });
+    cam.to(tC, T.cure.end - 0.3, { az: 16, el: 25, d: 17, at: [2.6, 0.6, 0] }, 'lin');
+    cam.to(tX - 0.1, tX + 2.2, { az: -18, el: 32, d: 56, at: [0, -0.5, 0] });
+    cam.to(tX + 2.4, T.strip.end, { az: -2, el: 32, d: 54, at: [0, -0.5, 0] }, 'lin');
+    cam.to(tW, T.seal.end - 0.3, { az: 26, el: 28, d: 50, at: [0, -0.5, 0] });
+  },
+};

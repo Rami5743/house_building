@@ -39,6 +39,8 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
 - `js/world/site.js` — the lot: vegetation strips, the pit and the lanes of soil that fill it.
 - `js/world/mover.js`, `vehicles.js`, `machines.js`, `people.js`, `rebar.js` — things that
   move (a `Mover` drives along paths), trucks, earth-moving machines, people, reinforcement.
+- `js/world/foundation.js` — the plan of the foundation grid (caps and beams as rectangles,
+  and the outline of their union, where formwork and waterproofing go).
 - `js/chapters/NN-name.js` — one chapter: `{ id, title, number, beats, build(ctx) }`.
   `build` receives `{ scene, A, M, T, t0, t1, cam, world, label }` and anchors
   every animation to a beat: an animation starts with the caption that speaks
@@ -67,6 +69,11 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   `depthTest: false`, as in the opening.
 - An `A.each` that overrides something another chapter animates must restore
   it when the time is before its own start, or seeking backwards breaks.
+- `T.x.end` is the start of the next beat. A camera move that is followed by a
+  `cam.cut` must end before the cut (end it at `T.x.end - 0.6`, cut at `t0 - 0.3`),
+  or the cut is swallowed by the move.
+- The concrete pump (`concretePump`) stands in the yard at (18.8, -3) facing north,
+  and mixers back in through the gate to its hopper. Its hose reaches the whole pit.
 - Machines enter by the gate and the ramp of the pit (`groundAt` in `site.js`
   gives the ground height once the pit is dug). After chapter 4 starter bars
   stand at the foot of the ramp: only narrow machines pass.

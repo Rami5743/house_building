@@ -370,3 +370,187 @@ export function mixerTruck(A, { paint = 'white', ground = null } = {}) {
   });
   return m;
 }
+
+// ---- concrete pump -----------------------------------------------------------------------
+
+const sm = (u, a, b) => {
+  const x = Math.min(1, Math.max(0, (u - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
+
+/**
+ * A truck-mounted concrete pump. Its boom of five sections lies folded on
+ * the truck. `m.boom.on` (0..1) unfolds it towards `m.boom.target`, a world
+ * point that the end of the hose reaches. `m.state.legs` (0..1) puts the
+ * outriggers out, `m.state.flow` (0..1) runs concrete from the hose.
+ * The hopper that a mixer pours into is HOPPER behind the truck's centre.
+ */
+export function concretePump(A, { paint = 'red', ground = null } = {}) {
+  const { g, wheels, M, r } = truckBase({ paint });
+  const HOPPER = 4.7;
+  const body = new BoxBatch();
+  body.span(-5.0, 1.0, -1.15, 2.0, 1.3, 1.15); // the deck
+  body.span(-5.15, 0.45, -0.75, -4.25, 0.5, 0.75); // hopper floor
+  body.span(-5.15, 0.5, 0.7, -4.25, 0.95, 0.75);
+  body.span(-5.15, 0.5, -0.75, -4.25, 0.95, -0.7);
+  body.span(-5.15, 0.5, -0.75, -5.1, 0.95, 0.75);
+  body.span(-4.3, 0.5, -0.75, -4.25, 1.0, 0.75);
+  g.add(body.mesh(M.greyDark));
+  const sides = new BoxBatch();
+  for (const s of [1, -1]) sides.span(-3.9, 1.3, s * 0.95, 0.6, 1.62, s * 1.2);
+  g.add(sides.mesh(M[paint]));
+  const mud = mesh(new BoxBatch().span(-5.1, 0.5, -0.7, -4.3, 0.82, 0.7).build(), M.concreteWet);
+  g.add(mud);
+
+  // outriggers: a beam slides out sideways, a jack goes down to a pad
+  const legs = [];
+  for (const x of [1.25, -3.4]) {
+    for (const s of [1, -1]) {
+      const leg = new THREE.Group();
+      leg.position.set(x, 0.82, 0);
+      leg.add(mesh(new BoxBatch().add(0, 0, s * 0.75, 0.26, 0.24, 1.5).build(), M[paint]));
+      const jack = mesh(new BoxBatch().add(0, -0.5, s * 1.42, 0.14, 1, 0.14).build(), M.chrome);
+      const pad = mesh(new BoxBatch().add(0, 0, s * 1.42, 0.55, 0.06, 0.55).build(), M.greyDark);
+      leg.add(jack, pad);
+      leg.userData.s = s;
+      g.add(leg);
+      legs.push(leg);
+    }
+  }
+
+  // the boom
+  const L = [7.4, 7.0, 6.8, 6.5, 6.2];
+  const TH = [0.36, 0.33, 0.3, 0.27, 0.24];
+  const OFF = [-0.42, 0.42, -0.42, 0.42]; // each hinge sits beside the axis of its section, so the boom folds flat
+  const FOLD = [-Math.PI, Math.PI, -Math.PI, Math.PI];
+  const TX = 1.6;
+  const PY = 3.5; // height of the first hinge
+  const HOSE = 3.2;
+  const turret = new THREE.Group();
+  turret.position.set(TX, 1.3, 0);
+  turret.add(cyl(0.6, 0.5, M.greyDark, { seg: 18, pos: [0, 0.25, 0] }));
+  turret.add(rbox(0.6, PY - 1.6, 0.7, 0.06, M[paint], { pos: [-0.05, 0.5 + (PY - 1.8) / 2, 0] }));
+  g.add(turret);
+  const secs = [];
+  let parent = turret;
+  L.forEach((len, i) => {
+    const s = new THREE.Group();
+    if (i === 0) s.position.set(0, PY - 1.3, 0);
+    else s.position.set(L[i - 1], OFF[i - 1], 0);
+    const bb = new BoxBatch().add(len / 2, 0, 0, len, TH[i], TH[i] * 0.85);
+    s.add(mesh(bb.build(), M.white));
+    s.add(cyl(0.065, len - 0.3, M.greyDark, { axis: 'x', seg: 8, pos: [len / 2, 0, TH[i] * 0.43 + 0.07] })); // the pipe
+    s.add(cyl(TH[i] * 0.62, TH[i] + 0.12, M[paint], { axis: 'z', seg: 12 }));
+    parent.add(s);
+    secs.push(s);
+    parent = s;
+  });
+  const hose = cyl(0.075, HOSE, M.black, { seg: 8 });
+  const stream = cyl(0.085, 1, M.concreteWet, { seg: 8, cast: false });
+  g.add(hose, stream);
+
+  const m = vehicle(A, g, wheels, r, { ground });
+  m.state = { legs: 0, flow: 0, drop: 0.6 };
+  m.boom = { on: 0, target: new THREE.Vector3(), tip: new THREE.Vector3() };
+  m.HOPPER = HOPPER;
+  m.REACH = L.reduce((a, b) => a + b, 0);
+
+  // ---- where the sections point ----
+  const chord = (k, d) => {
+    // the sections from k on, each turned by -d from the one before, the first along +x
+    let x = 0;
+    let y = 0;
+    for (let i = k; i < L.length; i++) {
+      x += L[i] * Math.cos(-(i - k) * d);
+      y += L[i] * Math.sin(-(i - k) * d);
+    }
+    return [x, y];
+  };
+  const rel = [0, 0, 0, 0];
+  const fk = (a1, rl) => {
+    let x = 0;
+    let y = 0;
+    let a = a1;
+    for (let i = 0; i < L.length; i++) {
+      x += L[i] * Math.cos(a);
+      y += L[i] * Math.sin(a);
+      if (i < 4) {
+        x += -OFF[i] * Math.sin(a);
+        y += OFF[i] * Math.cos(a);
+        a += rl[i];
+      }
+    }
+    return [x, y];
+  };
+  const solve = (X, Y) => {
+    // the first section stands steeper the nearer the target is
+    const D = Math.hypot(X, Y);
+    const a1 = Math.atan2(Y, X) + THREE.MathUtils.degToRad(80 - 50 * sm(D, 15, 31));
+    const px = X - L[0] * Math.cos(a1);
+    const py = Y - L[0] * Math.sin(a1);
+    const d = Math.min(Math.hypot(px, py), m.REACH - L[0] - 0.05);
+    let lo = 0;
+    let hi = 1.5;
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2;
+      const [cx, cy] = chord(1, mid);
+      if (Math.hypot(cx, cy) > d) lo = mid;
+      else hi = mid;
+    }
+    const [cx, cy] = chord(1, lo);
+    const a2 = Math.atan2(py, px) - Math.atan2(cy, cx);
+    return [a1, a2 - a1, -lo, -lo, -lo];
+  };
+  const local = new THREE.Vector3();
+  const REST = Math.PI; // folded, the boom lies back over the truck
+  A.late(() => {
+    const { legs: lg, flow } = m.state;
+    for (const leg of legs) {
+      const s = leg.userData.s;
+      leg.position.z = s * 1.2 * lg;
+      leg.children[1].scale.y = 0.02 + 0.8 * sm(lg, 0.6, 1);
+      leg.children[2].position.y = -0.79 * sm(lg, 0.6, 1);
+    }
+    g.updateMatrixWorld(true);
+    local.copy(m.boom.target);
+    g.worldToLocal(local);
+    const X = Math.max(3, Math.hypot(local.x - TX, local.z));
+    const Y = local.y + HOSE - PY;
+    let yaw = Math.atan2(-local.z, local.x - TX);
+    // solve, then correct for the hinges that sit beside the axes
+    let cx = X;
+    let cy = Y;
+    let sol = solve(cx, cy);
+    for (let k = 0; k < 3; k++) {
+      const [fx, fy] = fk(sol[0], sol.slice(1));
+      if (Math.hypot(fx - X, fy - Y) < 0.03) break;
+      cx += X - fx;
+      cy += Y - fy;
+      sol = solve(cx, cy);
+    }
+    const u = m.boom.on;
+    const a1 = sol[0] * sm(u, 0, 0.4);
+    const stages = [[0.22, 0.62], [0.42, 0.8], [0.58, 0.92], [0.7, 1]];
+    for (let i = 0; i < 4; i++) rel[i] = FOLD[i] + (sol[i + 1] - FOLD[i]) * sm(u, stages[i][0], stages[i][1]);
+    let dy = yaw - REST;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    yaw = REST + dy * sm(u, 0.25, 0.7);
+    turret.rotation.y = yaw;
+    secs[0].rotation.z = a1;
+    for (let i = 0; i < 4; i++) secs[i + 1].rotation.z = rel[i];
+    const [tx, ty] = fk(a1, rel);
+    const lx = TX + tx * Math.cos(yaw);
+    const lz = -tx * Math.sin(yaw);
+    const ly = PY + ty;
+    hose.visible = u > 0.9;
+    hose.position.set(lx, ly - HOSE / 2, lz);
+    const on = flow > 0.03 && hose.visible;
+    stream.visible = on;
+    stream.position.set(lx, ly - HOSE - m.state.drop / 2, lz);
+    stream.scale.set(flow, m.state.drop, flow);
+    mud.visible = flow > 0.03;
+    m.boom.tip.set(lx, ly - HOSE, lz);
+    g.localToWorld(m.boom.tip);
+  });
+  return m;
+}

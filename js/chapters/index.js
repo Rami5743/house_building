@@ -5,5 +5,6 @@ import setup from './01-setup.js';
 import stripping from './02-stripping.js';
 import excavation from './03-excavation.js';
 import piles from './04-piles.js';
+import foundations from './05-foundations.js';
 
-export const CHAPTERS = [intro, setup, stripping, excavation, piles];
+export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations];
