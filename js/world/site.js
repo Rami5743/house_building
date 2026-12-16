@@ -89,7 +89,7 @@ export function buildSite(scene) {
   const veg = [];
   const vw = (LOT.z1 - LOT.z0) / VEG;
   const r = rng(909);
-  const dry = own(M.leafOlive, { color: new THREE.Color(0xa9a268) });
+  const dry = own(M.leafOlive, { color: new THREE.Color(0x7d8a4a) });
   for (let i = 0; i < VEG; i++) {
     const z0 = LOT.z0 + i * vw;
     const cover = stretchBox(LOT.x0, 0, z0, LOT.x1, 0.09, z0 + vw, M.wild, { cast: false });

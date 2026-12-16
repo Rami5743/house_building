@@ -69,6 +69,7 @@ export class Anim {
     this.byTarget = new Map();
     this.tracks = [];
     this.frame = [];
+    this.after = [];
   }
 
   channel(target, key) {
@@ -89,6 +90,7 @@ export class Anim {
   /** The property goes to `to` between t0 and t1. `from` defaults to its value at t0. */
   tween(target, key, t0, t1, to, ease = 'io', from) {
     const c = this.channel(target, key);
+    if (c.keys.some((k) => k.t > t0 + 1e-6 && k.t < t1 - 1e-6)) console.warn(`overlapping tweens on "${key}" at ${t0.toFixed(2)}–${t1.toFixed(2)}s`);
     c.add(t0, from === undefined ? c.at(t0) : from, null);
     c.add(Math.max(t1, t0 + 1e-4), to, typeof ease === 'function' ? ease : EASE[ease]);
   }
@@ -106,6 +108,11 @@ export class Anim {
     this.frame.push(fn);
   }
 
+  /** fn(t) on every frame, after every `each`: for what depends on values set there. */
+  late(fn) {
+    this.after.push(fn);
+  }
+
   update(t) {
     for (const c of this.channels) c.apply(t);
     for (const tr of this.tracks) {
@@ -116,6 +123,7 @@ export class Anim {
       }
     }
     for (const f of this.frame) f(t);
+    for (const f of this.after) f(t);
   }
 
   // ---- helpers built on channels ------------------------------------------

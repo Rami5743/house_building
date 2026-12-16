@@ -230,8 +230,9 @@ export function tree(kind = 'round', s = 1, seed = 1) {
     add(0, 4.4, 0, 0.95, 4.2, 0.95);
     add(0, 2.2, 0, 1.05, 1.8, 1.05);
   } else if (kind === 'bush') {
-    add(0, 0.5, 0, 0.9, 0.6, 0.9);
-    add(0.5, 0.4, 0.2, 0.6, 0.45, 0.6);
+    add(0, 0.38, 0, 0.9, 0.5, 0.9);
+    add(0.55, 0.3, 0.25, 0.6, 0.38, 0.6);
+    add(-0.4, 0.28, -0.35, 0.55, 0.34, 0.5);
   } else {
     const th = kind === 'olive' ? 1.6 : 2.6;
     g.add(cyl(0.2, th, M.bark, { seg: 8, r2: 0.13, pos: [0, th / 2, 0] }));
@@ -382,7 +383,7 @@ export function buildEnv(scene, renderer) {
     trees.add(t);
   };
   for (let i = 0, x = -160; x < 165; x += 12.5, i++) {
-    if (x > LOT.x0 - 2 && x < LOT.x1 + 2) continue; // none in front of the lot: the gate and the trucks
+    if (x > LOT.x0 - 2 && x < 52) continue; // none in front of the lot and of the house to its right: the view of the gate
     put('round', x + (r() - 0.5) * 2, S.walk0 + 1.0, 0.8 + r() * 0.25, 100 + i);
   }
   // across the street the view of the lot is kept open
@@ -403,7 +404,7 @@ export function buildEnv(scene, renderer) {
   // yards of the neighbours
   const yard = [
     [-18.5, 9, 'cypress'], [-18.8, 5, 'cypress'], [-19, -10.5, 'round'], [-39, 8, 'olive'], [-40, -9, 'round'],
-    [27, 9.5, 'olive'], [47.5, 6, 'round'], [47, -9, 'cypress'], [26.5, -11, 'cypress'],
+    [47.5, 6, 'round'], [47, -9, 'cypress'], [27, -11.5, 'cypress'],
     [-34, -19.5, 'round'], [-8, -20, 'olive'], [19, -20, 'round'], [45, -20.5, 'cypress'], [-48, -19, 'cypress'],
     [-6, -17.5, 'cypress'], [10, -17, 'round'], [-27, -16.5, 'olive'],
   ];
