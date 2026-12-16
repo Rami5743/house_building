@@ -1,0 +1,69 @@
+# house_building
+
+An animated film, about 20 minutes long, showing how a five-storey apartment
+building is built in Israel (cast-in-place concrete frame, block walls). It
+runs live in the browser with three.js and is served by GitHub Pages from the
+root of `main`. `PLAN.md` (Hebrew) is the plan of the film, chapter by chapter.
+
+The owner's instructions for this project:
+
+- Work directly on `main` and push every finished chapter, so it can be watched.
+- The film is built chapter by chapter, in the order of `PLAN.md`.
+- The building is concrete and blocks, the way buildings are built in Israel.
+- Captions: the simplest words that still say the whole thing. A professional
+  term is explained the first time it appears. Do not thin out the content.
+- Skills come from the `Rami5743/AI_TOOLS` repository (load it as its own
+  `CLAUDE.md` says). The Hebrew rules there apply to every Hebrew text here.
+
+## How the film works
+
+Everything on screen is a pure function of the time `t`. Nothing is simulated
+frame to frame, so any moment can be drawn directly (seeking, capture).
+
+- `js/engine/timing.js` — the clock. A chapter is a list of beats
+  `[id, caption, { hold, min }]`. A caption's length comes from its syllables
+  (5.05 a second). `layout()` gives every beat `T[id] = { t0, t1, end, d }`.
+- `js/engine/anim.js` — `Anim`: channels of keys per property (`set`, `tween`),
+  and helpers (`show`, `hide`, `grow`, `drop`, `lift`, `pop`, `move`, `fade`,
+  `stretch`, `stagger`). `fn(t0, t1, f)` is a free track and `each(f)` runs on
+  every frame. Two tweens on one property must not overlap in time.
+- `js/engine/camera.js` — `cam.cut(t, shot)` and `cam.to(t0, t1, shot)`, a shot
+  being `{ az, el, d, at: [x, y, z], fov }`.
+- `js/world/spec.js` — every dimension of the site and the building. Chapters
+  take coordinates from here, never from literals of their own.
+- `js/world/geo.js` — geometry helpers with UVs in metres: `BoxBatch` (many
+  boxes, one draw call), `stretchBox` (a box that grows without stretching its
+  texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`.
+- `js/world/mats.js` — all materials and their canvas-drawn textures.
+- `js/world/env.js` — sky, sun, street, neighbours, trees (static).
+- `js/world/site.js` — the lot: vegetation strips and the pit with its plugs.
+- `js/chapters/NN-name.js` — one chapter: `{ id, title, number, beats, build(ctx) }`.
+  `build` receives `{ scene, A, M, T, t0, t1, cam, world, label }` and anchors
+  every animation to a beat: an animation starts with the caption that speaks
+  of it. Chapters are listed in `js/chapters/index.js`. Things that later
+  chapters need are put on `world`.
+- `js/main.js`, `index.html`, `css/style.css` — the player page.
+
+Coordinates: metres, x along the street, +z towards the street (the front),
+y up. The camera's azimuth 0 looks from the front, positive towards +x.
+
+## Rules learned here
+
+- Do not use material `clippingPlanes`: with a texture map the surface renders
+  black. Reveal things with `stretchBox`, scale or position instead.
+- A material cloned with `own()` needs `THREE.Color` values, not numbers.
+- Scenery that never moves is merged (`merged(group)`) to keep draw calls low.
+- Reader-facing text (the page, the captions) carries no talk about how the
+  film was made.
+
+## Checking work
+
+```bash
+node tools/cues.mjs --list                      # captions: lengths, line fit, timeline
+node tools/shots.mjs --t 3,intro:goal+1 --out DIR   # frames at given moments (960x540)
+node tools/shots.mjs --chapter intro --every 4 --sheet --out DIR   # contact sheets
+```
+
+A chapter is finished only after its frames were looked at: nothing floating,
+nothing intersecting, captions matching what is on screen, the camera on the
+action. Frames go to the scratchpad, never into the repository.
