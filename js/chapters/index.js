@@ -11,5 +11,6 @@ import frame from './07-frame.js';
 import slab from './08-slab.js';
 import rise from './09-rise.js';
 import blocks from './10-blocks.js';
+import systems from './11-systems.js';
 
-export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks];
+export const CHAPTERS = [intro, setup, stripping, excavation, piles, foundations, groundslab, frame, slab, rise, blocks, systems];
