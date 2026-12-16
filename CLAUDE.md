@@ -111,6 +111,8 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 node tools/cues.mjs --list                      # captions: lengths, line fit, timeline
 node tools/shots.mjs --t 3,intro:goal+1 --out DIR   # frames at given moments (960x540)
 node tools/shots.mjs --chapter intro --every 4 --sheet --out DIR   # contact sheets
+node tools/cues.mjs --srt subtitles/house-building.he.srt   # the subtitle file, after captions change
+node tools/video.mjs --out DIR/film.mp4            # the whole film as a video file (about two hours)
 ```
 
 A chapter is finished only after its frames were looked at: nothing floating,

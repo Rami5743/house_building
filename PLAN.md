@@ -208,7 +208,11 @@ index.html
 התמונה מחושבת מהזמן בלבד, ולכן אפשר לקפוץ לכל רגע בסרט.
 
 **קובץ וידאו.** אחרי שכל הפרקים מוכנים, אותו עמוד מצולם תמונה אחר תמונה
-לקובץ וידאו עם הכתוביות צרובות בו, ולצידו קובץ כתוביות נפרד.
+לקובץ וידאו עם הכתוביות צרובות בו. קובץ הכתוביות הנפרד נמצא בתיקייה
+
+```
+subtitles/
+```
 
 **מבנה התיקיות.**
 
@@ -221,6 +225,7 @@ js/engine/            clock, animation channels, captions, labels, player
 js/world/             site, sky, materials, machines, building parts
 js/chapters/          one file per chapter: its captions and its animation
 tools/                frame capture for review, video export, subtitle export
+subtitles/            the captions as a subtitle file
 ```
 
 ## 5. סדר העבודה
