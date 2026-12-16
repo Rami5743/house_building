@@ -200,3 +200,195 @@ export function loader(A, { ground = null } = {}) {
   });
   return m;
 }
+
+// ---- excavator -------------------------------------------------------------------------
+
+/** Lay a unit-height cylinder (or any mesh that is 1 long in y) from a to b, both in the x-y plane. */
+function link(obj, ax, ay, bx, by) {
+  obj.position.set((ax + bx) / 2, (ay + by) / 2, obj.position.z);
+  obj.scale.y = Math.hypot(bx - ax, by - ay);
+  obj.rotation.z = Math.atan2(by - ay, bx - ax) - Math.PI / 2;
+}
+
+/**
+ * A crawler excavator. The upper part turns on the tracks and carries a
+ * two-part arm with a bucket. state:
+ *   swing   radians the upper part is turned (positive = to the machine's left)
+ *   reach   horizontal distance from the turning axis to the bucket's hinge
+ *   height  height of the bucket's hinge above the ground
+ *   curl    0 = bucket open (digging in, or emptying), 1 = curled up with its load
+ *   load    0..1 soil in the bucket
+ */
+export function excavator(A, { ground = null } = {}) {
+  const M = mats();
+  const g = new THREE.Group();
+  const tracks = [];
+  for (const s of [1, -1]) {
+    const t = track(3.3, 0.82, 0.6, M);
+    t.g.position.set(0, 0, s * 1.1);
+    g.add(t.g);
+    tracks.push(t);
+  }
+  g.add(mesh(new BoxBatch().add(0, 0.5, 0, 1.9, 0.45, 2.0).build(), M.greyDark));
+  g.add(cyl(0.75, 0.24, M.greyDark, { seg: 20, pos: [0, 0.84, 0] }));
+
+  const upper = new THREE.Group();
+  upper.position.y = 0.95;
+  g.add(upper);
+  upper.add(rbox(3.9, 0.3, 2.6, 0.06, M.yellowDark, { pos: [-0.45, 0.15, 0] }));
+  upper.add(rbox(2.1, 1.1, 2.6, 0.12, M.yellow, { pos: [-1.35, 0.85, 0] })); // engine housing
+  upper.add(rbox(0.55, 0.95, 2.55, 0.14, M.greyDark, { pos: [-2.35, 0.72, 0] })); // counterweight
+  upper.add(rbox(1.5, 0.8, 0.95, 0.08, M.yellow, { pos: [0.45, 0.7, 0.82] })); // tank beside the boom
+  upper.add(cyl(0.07, 0.7, M.steelDark, { seg: 10, pos: [-1.6, 1.7, 0.7] }));
+  // cab on the left
+  upper.add(rbox(1.5, 1.55, 1.0, 0.08, M.glassDark, { pos: [0.55, 1.08, -0.78] }));
+  const cab = new BoxBatch();
+  for (const [x, z] of [[1.27, -0.3], [1.27, -1.26], [-0.17, -0.3], [-0.17, -1.26]]) cab.add(x, 1.08, z, 0.09, 1.58, 0.09);
+  cab.add(0.55, 1.9, -0.78, 1.6, 0.1, 1.1);
+  cab.add(0.55, 0.36, -0.78, 1.56, 0.14, 1.04);
+  upper.add(cab.mesh(M.yellow));
+
+  // the arm, in the plane z = 0.1 of the upper part
+  const P0 = [0.55, 0.75]; // boom foot, in the upper part's frame
+  const L1 = 4.9;
+  const L2 = 2.7;
+  const arm = new THREE.Group();
+  arm.position.z = 0.12;
+  upper.add(arm);
+  const boom = new THREE.Group();
+  boom.position.set(P0[0], P0[1], 0);
+  boom.add(profile([[-0.1, -0.26], [-0.1, 0.26], [2.2, 0.95], [L1, 0.2], [L1, -0.16], [2.3, 0.36]], 0.42, M.yellow));
+  arm.add(boom);
+  const stick = new THREE.Group();
+  stick.add(profile([[-0.75, 0.1], [-0.2, 0.34], [L2, 0.13], [L2, -0.13], [-0.1, -0.24], [-0.75, -0.1]], 0.34, M.yellow));
+  arm.add(stick);
+  const bucket = new THREE.Group();
+  const W = 1.15;
+  const SIDE = [[0.12, 0.12], [0.14, -0.7], [-0.12, -1.0], [-0.8, -0.96], [-0.32, 0.12]];
+  for (const s of [1, -1]) bucket.add(profile(SIDE, 0.05, M.steelDark, { pos: [0, 0, s * (W / 2 - 0.025)] }));
+  const shell = new BoxBatch();
+  shell.bar([0.12, 0.12, 0], [0.14, -0.7, 0], 0.05, W);
+  shell.bar([0.14, -0.7, 0], [-0.12, -1.0, 0], 0.05, W);
+  shell.bar([-0.12, -1.0, 0], [-0.8, -0.96, 0], 0.05, W);
+  shell.bar([0.12, 0.1, 0], [-0.32, 0.1, 0], 0.06, W * 0.5);
+  bucket.add(shell.mesh(M.steelDark));
+  const teeth = new BoxBatch();
+  for (let i = 0; i < 5; i++) teeth.bar([-0.76, -0.96, -W / 2 + 0.12 + i * ((W - 0.24) / 4)], [-0.98, -0.93, -W / 2 + 0.12 + i * ((W - 0.24) / 4)], 0.07);
+  bucket.add(teeth.mesh(M.steel));
+  const soil = mound(0.42, 0.42, W / 2 - 0.08, M.soil, 17);
+  soil.rotation.z = Math.PI / 4;
+  soil.position.set(-0.2, -0.52, 0);
+  bucket.add(soil);
+  arm.add(bucket);
+  // hydraulic rams: two under the boom, one on top of it, one on the stick
+  const rams = [];
+  const ram = (z, r = 0.075) => {
+    const c = cyl(r, 1, M.chrome, { seg: 10 });
+    c.position.z = z;
+    arm.add(c);
+    return c;
+  };
+  const ramBoomA = ram(0.3);
+  const ramBoomB = ram(-0.3);
+  const ramStick = ram(0, 0.085);
+  const ramBucket = ram(0, 0.065);
+  rams.push(ramBoomA, ramBoomB, ramStick, ramBucket);
+
+  const m = driven(A, g, { ground, length: 3.3, onDist: (d) => tracks.forEach((t) => t.turn(d)) });
+  m.state = { swing: 0, reach: 4.2, height: 2.2, curl: 0.8, load: 0 };
+  m.upper = upper;
+  const OPEN = 1.4; // bucket angle when open, radians
+  const CURLED = -0.9;
+  const sync = () => {
+    const { swing, reach, height, curl, load } = m.state;
+    upper.rotation.y = swing;
+    // two-link reach from the boom foot to the bucket hinge
+    const dx = reach - P0[0];
+    const dy = height - upper.position.y - P0[1];
+    const D = Math.min(L1 + L2 - 0.05, Math.max(L1 - L2 + 0.3, Math.hypot(dx, dy)));
+    const a = Math.atan2(dy, dx);
+    const t1 = a + Math.acos((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D));
+    const ex = P0[0] + L1 * Math.cos(t1);
+    const ey = P0[1] + L1 * Math.sin(t1);
+    const tx = P0[0] + D * Math.cos(a);
+    const ty = P0[1] + D * Math.sin(a);
+    const t2 = Math.atan2(ty - ey, tx - ex);
+    boom.rotation.z = t1;
+    stick.position.set(ex, ey, 0);
+    stick.rotation.z = t2;
+    const phi = OPEN + (CURLED - OPEN) * curl;
+    bucket.position.set(tx, ty, 0);
+    bucket.rotation.z = phi;
+    soil.visible = load > 0.03;
+    soil.scale.setScalar(Math.max(0.01, 0.5 + 0.5 * load));
+    // rams
+    const c1 = Math.cos(t1);
+    const s1 = Math.sin(t1);
+    const bx = P0[0] + 2.0 * c1 - 0.5 * s1;
+    const by = P0[1] + 2.0 * s1 + 0.5 * c1;
+    link(ramBoomA, P0[0] + 0.75, P0[1] - 0.45, bx, by);
+    link(ramBoomB, P0[0] + 0.75, P0[1] - 0.45, bx, by);
+    const hx = P0[0] + 2.3 * c1 - 1.0 * s1; // on the hump of the boom
+    const hy = P0[1] + 2.3 * s1 + 1.0 * c1;
+    const c2 = Math.cos(t2);
+    const s2 = Math.sin(t2);
+    link(ramStick, hx, hy, ex - 0.7 * c2, ey - 0.7 * s2);
+    link(ramBucket, ex + 0.5 * c2 - 0.36 * s2, ey + 0.5 * s2 + 0.36 * c2, tx + 0.3 * Math.cos(phi + 1.2), ty + 0.3 * Math.sin(phi + 1.2));
+  };
+  A.each(sync);
+  return m;
+}
+
+// ---- roller ----------------------------------------------------------------------------
+
+/** A single-drum vibrating roller. state.vib: 0..1, how hard the drum shakes. */
+export function roller(A, { ground = null } = {}) {
+  const M = mats();
+  const g = new THREE.Group();
+  const R = 0.75;
+  const drum = new THREE.Group();
+  drum.position.set(1.55, R, 0);
+  drum.add(cyl(R, 2.1, M.steel, { axis: 'z', seg: 28 }));
+  drum.add(cyl(R * 0.45, 2.14, M.yellowDark, { axis: 'z', seg: 14 }));
+  const marks = new BoxBatch();
+  for (let i = 0; i < 3; i++) marks.add(0, 0, 0, R * 1.5, 0.1, 2.16, 0, new THREE.Matrix4().makeRotationZ((i * Math.PI) / 3));
+  drum.add(marks.mesh(M.yellowDark));
+  g.add(drum);
+  // the yoke round the drum
+  const yoke = new BoxBatch();
+  for (const s of [1, -1]) yoke.span(0.55, 0.55, s * 1.1, 2.5, 0.95, s * 1.22);
+  yoke.span(2.4, 0.55, -1.22, 2.55, 0.95, 1.22);
+  yoke.span(0.45, 0.55, -1.22, 0.62, 1.25, 1.22);
+  g.add(yoke.mesh(M.yellow));
+  // rear part: engine, cab, two tyres
+  const wheels = [];
+  for (const s of [1, -1]) {
+    const w = wheel(0.72, 0.55, M);
+    w.position.set(-1.35, 0.72, s * 0.85);
+    g.add(w);
+    wheels.push(w);
+  }
+  g.add(rbox(1.9, 0.95, 1.5, 0.12, M.yellow, { pos: [-1.55, 1.55, 0] }));
+  g.add(rbox(0.06, 0.6, 1.1, 0.02, M.black, { pos: [-2.52, 1.55, 0] }));
+  g.add(rbox(1.3, 0.5, 1.5, 0.08, M.yellowDark, { pos: [-0.1, 1.25, 0] }));
+  g.add(rbox(1.15, 1.25, 1.35, 0.08, M.glassDark, { pos: [-0.25, 2.1, 0] }));
+  const cab = new BoxBatch();
+  for (const [x, z] of [[0.3, 0.65], [0.3, -0.65], [-0.8, 0.65], [-0.8, -0.65]]) cab.add(x, 2.1, z, 0.09, 1.28, 0.09);
+  cab.add(-0.25, 2.78, 0, 1.35, 0.1, 1.55);
+  g.add(cab.mesh(M.yellow));
+  g.add(cyl(0.06, 0.7, M.steelDark, { seg: 10, pos: [-1.9, 2.3, 0.45] }));
+
+  const m = driven(A, g, {
+    ground,
+    length: 2.9,
+    onDist: (d) => {
+      drum.rotation.z = -d / R;
+      for (const w of wheels) w.rotation.z = -d / 0.72;
+    },
+  });
+  m.state = { vib: 0 };
+  A.each((t) => {
+    drum.position.y = R + m.state.vib * 0.02 * Math.sin(t * 75);
+  });
+  return m;
+}

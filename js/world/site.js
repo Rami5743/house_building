@@ -1,8 +1,8 @@
 // The ground of the lot, and everything about it that changes during the
 // film: the wild vegetation that is stripped, and the pit that is dug.
 //
-// The pit is there from the start, filled by soil "plugs" whose tops are level
-// with the ground. Digging lowers a plug; the sloped sides behind it show.
+// The pit is there from the start, filled by lanes of soil whose tops are level
+// with the ground. Digging cuts a lane back; the pit behind it shows.
 
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, slabTop, flat, rng, stretchBox } from './geo.js';
@@ -23,7 +23,7 @@ function quad(a, b, c, d, mat) {
   return mesh(g, mat, { cast: false });
 }
 
-export const PLUGS = 8; // strips of the pit, from x0 to x1
+export const LANES = 3; // lanes of the pit along x, from z0 to z1
 export const VEG = 8;   // strips of vegetation, from z0 to z1
 
 export function buildSite(scene) {
@@ -45,10 +45,10 @@ export function buildSite(scene) {
 
   // the pit itself
   const pit = new THREE.Group();
-  const floorMat = own(M.soilDeep);
+  const floorMat = own(M.soilDeep, { color: new THREE.Color(0.9, 0.87, 0.84) });
   const pitFloor = slabTop(floor.x0, floor.z0, floor.x1, floor.z1, D, floorMat);
   pit.add(pitFloor);
-  const s = M.soilDeep;
+  const s = own(M.soilDeep, { color: new THREE.Color(0.7, 0.66, 0.62) }); // the cut sides read darker than the floor
   // sloped sides (north = back, south = front, west, east in two parts around the ramp)
   pit.add(quad([top.x0, 0, top.z0], [floor.x0, D, floor.z0], [floor.x1, D, floor.z0], [top.x1, 0, top.z0], s));
   pit.add(quad([top.x1, 0, top.z1], [floor.x1, D, floor.z1], [floor.x0, D, floor.z1], [top.x0, 0, top.z1], s));
@@ -68,22 +68,27 @@ export function buildSite(scene) {
   }
   site.add(pit);
 
-  // the plugs
-  const plugs = [];
-  const pw = (top.x1 - top.x0) / PLUGS;
-  for (let i = 0; i < PLUGS; i++) {
-    const x0 = top.x0 + i * pw;
-    const g = new THREE.Group();
-    g.add(slabTop(x0, top.z0, x0 + pw, top.z1, 0, M.soil));
-    const body = new BoxBatch().span(x0, -depth - 0.6, top.z0, x0 + pw, -0.001, top.z1).mesh(M.soilDeep, { cast: false });
-    g.add(body);
-    pit.add(g);
-    plugs.push(g);
-  }
-  const rampPlug = new THREE.Group();
-  rampPlug.add(slabTop(top.x1, ramp.z0, ramp.x1, ramp.z1, 0, M.soil));
-  rampPlug.add(new BoxBatch().span(top.x1, -depth - 0.6, ramp.z0, ramp.x1, -0.001, ramp.z1).mesh(M.soilDeep, { cast: false }));
-  pit.add(rampPlug);
+  // the soil that fills the pit: three lanes along x, and the ramp. Digging cuts a lane
+  // back from the west: lane.cut(x) leaves only the part east of x.
+  const fill = (x0, z0, x1, z1) => {
+    const top = stretchBox(x0, -0.03, z0, x1, 0, z1, M.soil, { cast: false });
+    const body = stretchBox(x0, -depth - 0.4, z0, x1, -0.03, z1, M.soilDeep, { cast: false });
+    pit.add(top, body);
+    const lane = { x0, x1, z0, z1, front: x0 };
+    lane.cut = (x) => {
+      const f = Math.min(x1, Math.max(x0, x));
+      lane.front = f;
+      top.s.x0 = body.s.x0 = f;
+      top.sync();
+      body.sync();
+      top.visible = body.visible = f < x1 - 0.001;
+    };
+    return lane;
+  };
+  const lw = (top.z1 - top.z0) / LANES;
+  const lanes = [];
+  for (let i = 0; i < LANES; i++) lanes.push(fill(top.x0, top.z0 + i * lw, top.x1, top.z0 + (i + 1) * lw));
+  const rampFill = fill(top.x1, ramp.z0, ramp.x1, ramp.z1);
 
   // wild vegetation over the whole lot, in strips that are cleared from x0 towards x1
   const veg = [];
@@ -116,5 +121,15 @@ export function buildSite(scene) {
   yard.visible = false;
   site.add(vegEast, yard);
 
-  return { site, soil, pit, pitFloor, floorMat, plugs, rampPlug, plugWidth: pw, veg, vegWidth: vw, vegEast, yard };
+  return { site, soil, pit, pitFloor, floorMat, lanes, rampFill, laneWidth: lw, veg, vegWidth: vw, vegEast, yard };
+}
+
+/** The height of the ground at (x, z) once the pit is dug: 0 around it, the floor, the slopes, the ramp. */
+export function groundAt(x, z) {
+  const { top, floor, ramp, depth } = PIT;
+  if (z > ramp.z0 && z < ramp.z1 && x > ramp.x0) return x < ramp.x1 ? (-depth * (ramp.x1 - x)) / (ramp.x1 - ramp.x0) : 0;
+  const run = top.x1 - floor.x1;
+  const dx = Math.max(floor.x0 - x, x - floor.x1, 0);
+  const dz = Math.max(floor.z0 - z, z - floor.z1, 0);
+  return -depth * (1 - Math.min(1, Math.max(dx, dz) / run));
 }

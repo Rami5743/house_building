@@ -49,6 +49,14 @@ export class Mover {
     return this;
   }
 
+  /** Turn on the spot at (x, z) from heading h0 to h1 (degrees), as tracked machines do. */
+  spin(t0, t1, x, z, h0, h1, ease = 'io') {
+    const r = THREE.MathUtils.degToRad;
+    this.drives.push({ t0, t1, len: 0, spin: { p: new THREE.Vector3(x, 0, z), h0: r(h0), h1: r(h1) }, ease: EASE[ease], before: 0 });
+    this._sort();
+    return this;
+  }
+
   _lengthBefore() {
     return 0;
   }
@@ -63,6 +71,11 @@ export class Mover {
   }
 
   _pose(d, u, out) {
+    if (d.spin) {
+      out.p.copy(d.spin.p);
+      out.h = d.spin.h0 + (d.spin.h1 - d.spin.h0) * u;
+      return;
+    }
     if (!d.curve) {
       out.p.copy(d.pose.p);
       out.h = d.pose.h;
