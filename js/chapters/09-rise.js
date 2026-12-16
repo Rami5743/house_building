@@ -4,6 +4,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, merged } from '../world/geo.js';
+import { makeTower } from '../world/tower.js';
 import { B, floorY, COLUMNS, CORE, ROOF } from '../world/spec.js';
 import {
   CLEAR, wallConcrete, columnConcrete, columnCage, wallRebar, wallForms, columnForms, formGroup, wallBoxes,
@@ -79,11 +80,13 @@ export default {
       proto.stairs = merged(stairConcrete(M.concrete));
       proto.starters = cast(starterBars(), M.rebar, { cast: false });
     }
-    const place = (o, y) => {
+    const tower = makeTower(scene);
+    world.tower = tower;
+    const place = (o, y, parent = g) => {
       const c = o.clone();
       c.position.y = y;
       c.visible = false;
-      g.add(c);
+      parent.add(c);
       return c;
     };
 
@@ -142,11 +145,11 @@ export default {
       const top = k === TOPK ? 1 : 0; // the roof has no balconies
       const rebar = place(proto.rebar, y);
       const forms = place(proto.forms, y);
-      const frame = place(proto.frame, y);
+      const frame = place(proto.frame, y, tower.body[k]);
       const deck = place(proto.deck[top], y);
       const steel = place(proto.steel[top], y);
-      const slab = place(proto.slab[top], y);
-      const stairs = place(proto.stairs, y);
+      const slab = place(proto.slab[top], y, tower.upper[k]);
+      const stairs = place(proto.stairs, y, tower.body[k]);
       A.drop(rebar, f(0.0), f(0.1), 3);
       A.drop(forms, f(0.12), f(0.22), 3.5);
       A.show(frame, f(0.26));
@@ -174,7 +177,7 @@ export default {
       A.tween(steel.position, 'y', p1 + 0.1, p1 + 0.9, y + 1.6, 'in');
       A.hide(steel, p1 + 0.9);
       if (k < TOPK) {
-        const st = place(proto.starters, y + B.H);
+        const st = place(proto.starters, y + B.H, tower.upper[k]);
         A.show(st, p1 + 0.02);
       }
       A.tween(pump.state, 'flow', p0 - 0.15, p0 + 0.1, 1);
@@ -226,7 +229,7 @@ export default {
     const parapet = ring(new BoxBatch(), B.x0, B.z0, B.x1, B.z1, PT, 0, PH).mesh(M.concrete);
     parapet.position.y = ROOFY;
     parapet.visible = false;
-    g.add(parapet);
+    tower.upper[TOPK].add(parapet);
     const pf = new BoxBatch();
     ring(pf, B.x0 - 0.022, B.z0 - 0.022, B.x1 + 0.022, B.z1 + 0.022, 0.022, -0.1, PH + 0.06);
     ring(pf, B.x0 + PT, B.z0 + PT, B.x1 - PT, B.z1 - PT, 0.022, 0, PH + 0.06);
@@ -262,7 +265,7 @@ export default {
     for (const o of [bulk, bForm]) {
       o.position.y = ROOFY;
       o.visible = false;
-      g.add(o);
+      tower.upper[TOPK].add(o);
     }
     A.drop(bForm, tB + 0.5, tB + 1.4, 3);
     A.show(bulk, tB + 2.6);
@@ -274,7 +277,7 @@ export default {
     door.position.set(-1.4, ROOFY, CORE.z0 - 0.02);
     door.rotation.y = -1.15;
     door.visible = false;
-    g.add(door);
+    tower.upper[TOPK].add(door);
     A.pop(door, tB + 4.5, 0.4);
     strip([decks[TOPK]], tB + 1.0, tB + 2.2);
     // the pump and the mixer leave
@@ -329,7 +332,7 @@ export default {
     flag.position.set(CORE.x0 + 0.6, ROOFY + ROOF.bulkhead, CORE.z1 - 0.7);
     flag.rotation.y = 0.25;
     flag.visible = false;
-    g.add(flag);
+    tower.upper[TOPK].add(flag);
     A.grow(flag, tF + 0.6, tF + 1.5);
     const fp = cloth.geometry.attributes.position;
     A.each((t) => {

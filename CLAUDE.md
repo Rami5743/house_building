@@ -43,6 +43,12 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
   crane that erects it, and the concrete bucket.
 - `js/world/structure.js` — one storey of the frame with y = 0 at its floor: walls with their
   openings, columns, their reinforcement, block-outs and forms. Every storey is built from it.
+- `js/world/plan.js` — the plan of a storey: block walls (outer, party, partitions) with their
+  window and door openings (`blockWalls(k)`, `openings(k)`). Two apartments per storey.
+- `js/world/tower.js` — the building as a stack that opens: `world.tower.body[k]` holds what stands
+  in storey k, `upper[k]` everything above its walls. `tower.open(A, k, t0, t1)` lifts the top away
+  for a view into storey k (`world.scaffold.open` does the same for the scaffold).
+- `js/world/scaffold.js` — the scaffold around the building, in levels of 2 m.
 - `js/world/foundation.js` — the plan of the foundation grid (caps and beams as rectangles,
   and the outline of their union, where formwork and waterproofing go).
 - `js/chapters/NN-name.js` — one chapter: `{ id, title, number, beats, build(ctx) }`.
@@ -86,6 +92,10 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 - A storey is built from `structure.js` with y = 0 at its floor and placed at `floorY(k)`. Chapter 9
   builds each part once and clones it per storey (clones share geometry). The slab over storey k
   has its top at `floorY(k + 1)`; the roof (`floorY(5)`) has no balcony projections.
+- An `InstancedMesh` whose `count` is animated needs `frustumCulled = false`: its bounding
+  sphere is computed on first render, when the count is still 0.
+- Whatever belongs to a storey from chapter 9 on is added to `world.tower.body[k]` (or
+  `upper[k]` for the slab above), not to the chapter's own group, so that the opened view works.
 - Machines enter by the gate and the ramp of the pit (`groundAt` in `site.js`
   gives the ground height once the pit is dug). After chapter 4 starter bars
   stand at the foot of the ramp: only narrow machines pass.
