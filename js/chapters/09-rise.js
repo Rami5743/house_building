@@ -5,6 +5,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, merged } from '../world/geo.js';
 import { makeTower } from '../world/tower.js';
+import { blockBatch } from '../world/plan.js';
+import { scaffold } from '../world/scaffold.js';
 import { B, floorY, COLUMNS, CORE, ROOF } from '../world/spec.js';
 import {
   CLEAR, wallConcrete, columnConcrete, columnCage, wallRebar, wallForms, columnForms, formGroup, wallBoxes,
@@ -14,12 +16,15 @@ import {
 const beats = [
   ['again', 'מכאן הכול חוזר על עצמו: עמודים וקירות, במה, פלדה ויציקה.', { hold: 1 }],
   ['up', 'קומה אחרי קומה, בערך שבועיים עד שלושה לכל אחת.', { hold: 5 }],
+  ['follow', 'הבנאים לא מחכים שהשלד ייגמר.', { hold: 1 }],
+  ['follow1', 'כמה קומות מתחת כבר בונים קירות מ*בלוקים*: לבני בטון חלולות.', { hold: 1.5 }],
+  ['follow2', 'סביב הקירות עולה *פיגום*, כדי שיהיה אפשר לעבוד עליהם גם מבחוץ.', { hold: 2.5 }],
   ['props', 'התמיכות נשארות מתחת לתקרה חדשה כמה שבועות, ואז עוברות לקומה שמעל.', { hold: 3 }],
   ['roof', 'התקרה האחרונה היא הגג.', { hold: 1.6 }],
   ['parapet', 'סביבו יוצקים *מעקה*: קיר נמוך ששומר על מי שעולה לגג.', { hold: 1 }],
   ['bulk', 'מעל חדר המדרגות ופיר המעלית בונים חדר קטן, ובו הדלת אל הגג.', { hold: 2 }],
   ['flag', 'השלד גמור. לפי המסורת, תולים דגל בראש הבניין.', { hold: 2 }],
-  ['bare', 'בינתיים זה רק שלד. בין העמודים עוד אין קירות.', { hold: 3.5 }],
+  ['bare', 'השלד גמור. הקירות והפיגום עוד צריכים להגיע עד הגג.', { hold: 3.5 }],
 ];
 
 const GROUPS = ['mamadW', 'core', 'mamadE'];
@@ -90,6 +95,38 @@ export default {
       return c;
     };
 
+    // ---- the block walls and the scaffold: they follow the frame, a few storeys below it -------------
+    const outer = [];
+    const inner = [];
+    for (let k = 0; k < B.floors; k++) {
+      const o = blockBatch(k, ['ext', 'party']).mesh(M.block);
+      const q = blockBatch(k, ['int']).mesh(M.block);
+      for (const m of [o, q]) {
+        m.position.y = floorY(k);
+        m.visible = false;
+        tower.body[k].add(m);
+      }
+      outer.push(o);
+      inner.push(q);
+    }
+    world.blocks = { outer, inner };
+    const sc = scaffold(M);
+    scene.add(sc.g);
+    world.scaffold = sc;
+    let scUp = 0; // the levels of the scaffold that stand
+    /** The outer walls of storey m go up between t0 and t1, and the scaffold up to its ceiling. */
+    const close = (m, t0, t1) => {
+      A.grow(outer[m], t0, t1, 'y', 'lin');
+      const todo = [];
+      while (scUp < sc.levels.length && sc.levels[scUp].y < floorY(m + 1) - 0.5) todo.push(sc.levels[scUp++]);
+      todo.forEach((L, i) => {
+        const a = t0 + ((t1 - t0) * i) / todo.length;
+        const b = t0 + ((t1 - t0) * (i + 1)) / todo.length;
+        A.grow(L.steel, a, a + (b - a) * 0.7);
+        A.drop(L.planks, a + (b - a) * 0.5, b, 0.5);
+      });
+    };
+
     // ---- the pump and a mixer stay for all the pours ------------------------------------------------
     const pump = world.pump;
     const { at: PUMP, inPath, mixer: stand } = world.pumpStand;
@@ -151,9 +188,9 @@ export default {
       const slab = place(proto.slab[top], y, tower.upper[k]);
       const stairs = place(proto.stairs, y, tower.body[k]);
       A.drop(rebar, f(0.0), f(0.1), 3);
-      A.drop(forms, f(0.12), f(0.22), 3.5);
+      A.grow(forms, f(0.12), f(0.22), 'y');
       A.show(frame, f(0.26));
-      A.lift(forms, f(0.32), f(0.42), 3.5);
+      A.shrink(forms, f(0.32), f(0.42), 'y');
       const [props, wood, face] = deck.children;
       for (const o of [props, wood, face]) o.visible = false;
       A.show(deck, f(0.4));
@@ -194,6 +231,7 @@ export default {
       if (old === 0) strip([...world.storeys[0].deck, world.storeys[0].stairForm], f(0.38), f(0.5));
       else if (old > 0) strip([decks[old]], f(0.38), f(0.5));
       decks.push(deck);
+      if (k >= 2) close(k - 2, f(0.55), f(0.97));
       label(`קומה ${k + 1}`, V(B.x0 - 0.4, y + 1.6, B.z1), f(0.05), f(0.98));
       // the crane: steel up to the storey, and back to the yard for more
       const up = y + 6;
@@ -244,6 +282,8 @@ export default {
     label('גג', V(-5, ROOFY, -2), tRoof + 0.4, T.roof.end - 0.2);
     label('מעקה', V(-4, ROOFY + PH, B.z1), tPa + 3.6, T.parapet.end - 0.3);
     strip([decks[TOPK - 1]], tPa + 1.0, tPa + 2.0);
+    close(TOPK - 1, T.bulk.t0 + 0.4, T.bulk.t0 + 3.6);
+    world.scaffold.up = scUp; // the next chapter goes on from here
 
     // ---- the room on the roof ------------------------------------------------------------------------
     const tB = T.bulk.t0;
@@ -350,6 +390,8 @@ export default {
     // ---- the camera ----------------------------------------------------------------------------------------
     cam.cut(tA - 0.3, { az: -26, el: 18, d: 64, at: [2, 5, 0], fov: 30 });
     cam.to(tA, T.up.end - 0.6, { az: 14, el: 14, d: 74, at: [2, 8.5, 0] }, 'lin');
+    cam.cut(T.follow.t0 - 0.3, { az: -30, el: 8, d: 52, at: [-1, 4.5, 2], fov: 30 });
+    cam.to(T.follow.t0, T.follow2.end - 0.6, { az: -14, el: 10, d: 56, at: [-1, 6, 2] }, 'lin');
     cam.cut(T.props.t0 - 0.3, { az: -38, el: 4, d: 46, at: [-1, 8, 2], fov: 30 });
     cam.to(T.props.t0, T.props.end - 0.6, { az: -30, el: 6, d: 48, at: [-1, 9.5, 2] }, 'lin');
     cam.cut(tR - 0.3, { az: 24, el: 26, d: 62, at: [1, 12.5, 0], fov: 30 });
