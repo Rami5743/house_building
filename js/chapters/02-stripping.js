@@ -215,7 +215,9 @@ export default {
       const b = tL0 + ((acc + lens[i]) / sum) * (tL1 - tL0);
       acc += lens[i];
       const alongX = az === bz;
-      const line = alongX ? stretchBox(ax, 0.005, az - w, ax, 0.03, az + w, lime, { cast: false }) : stretchBox(ax - w, 0.005, az, ax + w, 0.03, az, lime, { cast: false });
+      // the part that runs over the gravel of the yard lies on top of it
+      const yTop = Math.max(ax, bx) > YARD_X ? 0.085 : 0.03;
+      const line = alongX ? stretchBox(ax, 0.005, az - w, ax, yTop, az + w, lime, { cast: false }) : stretchBox(ax - w, 0.005, az, ax + w, yTop, az, lime, { cast: false });
       g.add(line);
       A.show(line, a);
       marker.drive(a, b, [[ax, az], [bx, bz]], { ease: 'lin' });
@@ -223,7 +225,7 @@ export default {
       lines.push(line);
       // a stake at each corner
       const s = stake(0.9);
-      s.position.set(bx, 0.02, bz);
+      s.position.set(bx, bx > YARD_X ? 0.07 : 0.02, bz);
       g.add(s);
       A.pop(s, b - 0.1);
       stakes.push(s);
