@@ -9,7 +9,8 @@ import { B, CRANE, COLUMNS } from '../world/spec.js';
 import { towerCrane, mobileCrane, concreteBucket } from '../world/cranes.js';
 import { flatbed } from '../world/vehicles.js';
 import { CLEAR, walls, wallConcrete, columnConcrete, columnCage, wallRebar, blockouts, wallForms, columnForms, formGroup } from '../world/structure.js';
-import { person } from '../world/people.js';
+import { person, walker } from '../world/people.js';
+import { truckDelivery, carry } from '../world/logistics.js';
 
 const beats = [
   ['crane', 'מכאן הבניין עולה לגובה. כדי להרים אליו חומרים בונים *עגורן צריח*.', { hold: 1 }],
@@ -20,10 +21,10 @@ const beats = [
   ['ballast2', 'הן מאזנות את הזרוע הארוכה ואת מה שהיא מרימה.', { hold: 1.2 }],
   ['reach', 'העגורן מסתובב, והוו מגיע לכל נקודה בבניין.', { hold: 2.5 }],
   ['col', 'מתחילים בעמודים. על הקוצים שבולטים מהרצפה מלבישים כלוב פלדה,', { hold: 1.5 }],
-  ['colform', 'וסוגרים סביבו תבנית שעומדת ישר לגמרי.', { hold: 1.5 }],
+  ['colform', 'וסוגרים סביבו תבנית שעומדת ישר לגמרי.', { hold: 6.4 }],
   ['bucket', 'העגורן מביא בטון ב*דלי יציקה*, והוא נשפך לתבנית דרך שרוול.', { hold: 4 }],
   ['colstrip', 'למחרת פותחים את התבנית. בראש העמוד מחכים קוצים לקומה הבאה.', { hold: 5 }],
-  ['walls', 'את קירות הבטון בונים באותה דרך: רשתות פלדה, ותבניות גדולות משני הצדדים.', { hold: 2.5 }],
+  ['walls', 'את קירות הבטון בונים באותה דרך: רשתות פלדה, ותבניות גדולות משני הצדדים.', { hold: 9.5 }],
   ['core', 'אלה קירות *חדר המדרגות* ו*פיר המעלית*. הם גם מחזקים את הבניין ברעידת אדמה.', { hold: 1 }],
   ['mamad', 'וזה ה*ממ״ד*, החדר המוגן של הדירה. הקירות שלו מבטון עבה במיוחד.', { hold: 1 }],
   ['open', 'במקום של דלת או חלון שמים בתבנית ארגז, והבטון לא נכנס אליו.', { hold: 1.5 }],
@@ -256,27 +257,98 @@ export default {
     ride(cage, tCol - 0.35, tCol + 4.65, YARD, V(cx, Y, cz), CAGE + SLING);
     go(tCol + 4.9, tCol + 5.8, null, 11);
     label('כלוב פלדה', () => cage.position.clone().add(V(0.5, 2.6, 0)), tCol + 1.0, T.col.end);
-    const crewSpots = [[cx + 0.9, cz + 1.0, 3.9], [cx - 0.95, cz - 0.7, 0.6]];
-    const crew = crewSpots.map(([x, z, ry], i) => {
-      const p = person({ vest: i ? 'vestOrange' : 'vest', helmet: i ? 'helmetYellow' : 'helmet' });
-      p.position.set(x, Y, z);
-      p.rotation.y = ry;
-      g.add(p);
-      A.span(p, tCol + 1.5, T.colstrip.t0 + 2.6);
-      return p;
-    });
-    A.each((t) => {
-      if (!crew[0].visible) return;
-      crew.forEach((p, i) => p.pose({ armL: 1.1 + 0.4 * Math.sin(t * 2.4 + i * 2), armR: 1.1 + 0.4 * Math.cos(t * 2.1 + i) }));
-    });
-
     const tCf = T.colform.t0;
+    const tSt = T.colstrip.t0;
+    // two workers: they steady the cage, then build the form around it from four panels
+    const crewSpots = [[cx + 0.9, cz + 1.0], [cx - 0.95, cz - 0.7]];
+    const crew = crewSpots.map(([x, z], i) => {
+      const w = walker(A, { vest: i ? 'vestOrange' : 'vest', helmet: i ? 'helmetYellow' : 'helmet', ground: () => Y });
+      w.g.visible = false;
+      g.add(w.g);
+      A.span(w.g, tCol + 1.5, tSt + 2.6);
+      w.place(0, x, z, (Math.atan2(-(cz - z), cx - x) * 180) / Math.PI);
+      return w;
+    });
+    // the four panels of the form wait in a pile on the floor
+    const HF = CLEAR + 0.12;
+    const PILE0 = [cx - 0.4, cz + 2.5];
+    const hx = csx / 2;
+    const hz = csz / 2;
+    const sides = [
+      { n: [0, 1], w: csx + 0.044 }, // the face towards the street
+      { n: [-1, 0], w: csz + 0.044 },
+      { n: [1, 0], w: csz + 0.044 },
+      { n: [0, -1], w: csx + 0.044 },
+    ];
+    const panels = sides.map((sd, i) => {
+      const pg = new THREE.Group();
+      const pb = new BoxBatch();
+      pb.add(0, HF / 2, 0, 0.022, HF, sd.w);
+      pg.add(pb.mesh(M.formFace));
+      const st = new BoxBatch();
+      for (const o of [-sd.w / 2 + 0.03, sd.w / 2 - 0.03]) st.add(0.03, HF / 2, o, 0.04, HF, 0.04);
+      pg.add(st.mesh(M.formSteel));
+      pg.position.set(PILE0[0] + 1.4, Y + 0.03 + i * 0.07, PILE0[1] + (i % 2) * 0.1);
+      pg.rotation.z = Math.PI / 2; // lying flat
+      pg.visible = false;
+      g.add(pg);
+      A.show(pg, tA - 0.8);
+      // its place: against the face of the column, the studs outside
+      sd.pos = [cx + sd.n[0] * (hx + 0.011), Y, cz + sd.n[1] * (hz + 0.011)];
+      sd.ry = Math.atan2(-sd.n[1], sd.n[0]);
+      sd.stand = [cx + sd.n[0] * (hx + 0.62), cz + sd.n[1] * (hz + 0.62)];
+      return pg;
+    });
+    // who takes which panel, and when: two rounds
+    const PICK = [[PILE0[0] + 0.2, PILE0[1] - 0.5], [PILE0[0] - 0.55, PILE0[1] + 0.05]];
+    const rounds = [
+      { w: 0, i: 0, t: tCf + 0.2, via: [] },
+      { w: 1, i: 1, t: tCf + 0.5, via: [[cx - 1.5, cz + 0.9], [cx - 1.3, cz]] },
+      { w: 0, i: 2, t: tCf + 3.6, via: [[cx + 1.3, cz + 1.3], [cx + 1.4, cz]] },
+      { w: 1, i: 3, t: tCf + 3.9, via: [[cx - 1.5, cz + 0.6], [cx - 1.3, cz - 1.0], [cx, cz - 1.5]] },
+    ];
+    const at = crewSpots.map((p) => p.slice());
+    for (const r of rounds) {
+      const w = crew[r.w];
+      const sd = sides[r.i];
+      const pk = PICK[r.w];
+      w.drive(r.t, r.t + 0.9, [at[r.w], pk], { ease: 'io' });
+      w.drive(r.t + 1.2, r.t + 3.2, [pk, ...r.via, sd.stand], { ease: 'io' });
+      carry(A, w, panels[r.i], r.t + 0.95, r.t + 3.2, { pos: sd.pos, ry: sd.ry }, { ahead: 0.42, up: 0.12, yaw: Math.PI, until: tSt + 0.9 });
+      at[r.w] = sd.stand;
+    }
+    // the steel yokes close it, bottom to top, and two props hold it plumb
     const form1 = formGroup(columnForms([COL]), M);
     form1.position.y = Y;
+    form1.children[0].visible = false; // its faces are the four panels
     form1.visible = false;
     g.add(form1);
-    A.drop(form1, tCf + 0.5, tCf + 1.5, 3.2);
-    label('תבנית', V(cx + 0.3, Y + 2.0, cz + 0.3), tCf + 1.6, T.colform.end);
+    const tYoke = tCf + 7.5;
+    A.grow(form1, tYoke, tYoke + 1.3, 'y', 'lin');
+    label('תבנית', V(cx + 0.3, Y + 2.0, cz + 0.3), tYoke + 0.2, T.colform.end);
+    A.each((t) => {
+      if (!crew[0].g.visible) return;
+      crew.forEach((w, i) => {
+        if (w.carrying) return;
+        if (t < tCf) w.arms.L = w.arms.R = 1.1 + 0.4 * Math.sin(t * 2.4 + i * 2); // steadying the cage
+        else if (t > tYoke - 0.4 && t < tYoke + 1.8) {
+          w.arms.L = 0.9;
+          w.arms.R = 1.0 + 0.45 * Math.sin(t * 12 + i); // tightening
+        } else w.arms.L = w.arms.R = null;
+      });
+    });
+    // after the pour they open it: the yokes come off, the panels are pulled away
+    A.shrink(form1, tSt + 0.4, tSt + 0.9, 'y');
+    sides.forEach((sd, i) => {
+      const pg = panels[i];
+      A.tween(pg.position, 'x', tSt + 1.0, tSt + 1.6, sd.pos[0] + sd.n[0] * 0.45, 'io', sd.pos[0]);
+      A.tween(pg.position, 'z', tSt + 1.0, tSt + 1.6, sd.pos[2] + sd.n[1] * 0.45, 'io', sd.pos[2]);
+      A.hide(pg, tSt + 1.9);
+    });
+    crew.forEach((w, i) => {
+      const from = at[i];
+      w.drive(tYoke + 1.9, tYoke + 2.8, [from, [from[0] + (i ? -0.9 : 0.9), from[1] + 0.9]], { ease: 'io' });
+    });
 
     // the bucket and the mixer
     const tBk = T.bucket.t0;
@@ -311,7 +383,6 @@ export default {
     A.tween(bucket.userData, 'fill', tBk + 5.3, tBk + 7.4, 0.05, 'lin');
     A.tween(bucket.userData, 'pour', tBk + 7.3, tBk + 7.5, 0);
     go(tBk + 7.6, tBk + 8.4, null, 10);
-    const tSt = T.colstrip.t0;
     go(tBk + 8.4, tSt + 0.6, { x: REST.x, z: REST.z }, 10);
     go(tSt + 0.6, tSt + 1.5, null, RING);
     ride(bucket, tBk + 0.95, tSt + 1.55, BK, REST, RING);
@@ -335,7 +406,6 @@ export default {
     g.add(col1);
     A.show(col1, tBk + 5.4);
     A.stretch(col1, tBk + 5.4, tBk + 7.4, { y1: Y + CLEAR }, 'lin');
-    A.lift(form1, tSt + 0.5, tSt + 1.6, 3.4);
     dry(mat1, tSt + 1.5, tSt + 7);
     label('קוצים', V(cx, Y + CAGE, cz), tSt + 1.8, tSt + 4.2);
 
@@ -358,9 +428,9 @@ export default {
         g.add(o);
       }
       A.drop(cg, a, a + 0.7, 3.5);
-      A.drop(fm, a + 0.9 * dO, a + 0.9 * dO + 0.7, 3.5);
+      A.grow(fm, a + 0.9 * dO, a + 0.9 * dO + 0.7, 'y');
       A.show(cc, a + 1.7 * dO);
-      A.lift(fm, a + 2.3 * dO, a + 2.3 * dO + 0.8, 3.5);
+      A.shrink(fm, a + 2.3 * dO, a + 2.3 * dO + 0.8, 'y');
     });
     dry(matC, tOe, tOe + 6);
     A.hide(world.found.starters[0], tOe);
@@ -372,6 +442,92 @@ export default {
     const groups = ['mamadW', 'core', 'mamadE'];
     const matW = own(M.concrete, { color: wetColor(), roughness: 0.35 });
     const W = {};
+    // One big panel is shown from the truck to the wall; then the rest go up quickly.
+    const WH = CLEAR + 0.12; // the height of a wall form
+    const WL = 3.4; // the south wall of the east mamad: x 6.6..10, its outer face at z = 1.7
+    const bigPanel = (studs = true) => {
+      // as wallForms builds a side: face, studs, three walers. Origin: the foot of the face, in the middle.
+      const pg = new THREE.Group();
+      pg.add(new BoxBatch().add(0, WH / 2, 0.011, WL + 0.04, WH, 0.022).mesh(M.formFace));
+      const st = new BoxBatch();
+      for (const y of [0.3, WH / 2, WH - 0.3]) st.add(0, y, 0.11, WL + 0.1, 0.1, 0.06);
+      const n = Math.max(1, Math.round(WL / 0.6));
+      if (studs) for (let k = 0; k <= n; k++) st.add((k / n - 0.5) * WL, WH / 2, 0.052, 0.05, WH, 0.06);
+      pg.add(st.mesh(M.formSteel));
+      return pg;
+    };
+    // a truck brings a pile of panels and sets it down in the yard
+    const PILE = [20.6, 3.45];
+    const pile = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const q = bigPanel();
+      q.rotation.x = -Math.PI / 2; // lying on its face
+      q.position.set(0, 0.03 + i * 0.16, WH / 2);
+      pile.add(q);
+    }
+    pile.visible = false;
+    const dl = truckDelivery(A, g, { load: pile, size: [WL, 0.66, WH], tIn: tW - 8.6, tLift: tW - 3.2, dest: [PILE[0], 0.012, PILE[1]] });
+    world.gate.open(tW - 9.2);
+    world.gate.close(dl.tGone - 0.8);
+    const topOne = pile.children[3];
+    const PY = 0.012 + 0.03 + 3 * 0.16; // where the top panel lies
+    // the tower crane takes the top panel by its upper edge: it stands up as it rises
+    const demo = bigPanel();
+    demo.visible = false;
+    g.add(demo);
+    const SL = 1.1;
+    const EDGE = V(PILE[0], PY, PILE[1] - WH / 2); // the upper edge of the lying panel
+    const HOME = V(8.3, Y, 1.7);
+    const tPick = tW + 2.9;
+    const tSet = tW + 8.3;
+    A.hide(topOne, tPick);
+    A.span(demo, tPick, tW + 9.9);
+    const slings = new BoxBatch();
+    for (const ux of [-1, 1]) slings.bar([ux * 1.3, WH, 0.06], [0, WH + SL - 0.25, 0.06], 0.02);
+    const slingM = mesh(slings.build(), M.black, { cast: false });
+    demo.add(slingM);
+    A.span(slingM, tPick, tSet + 0.3);
+    go(tW + 0.6, tW + 2.2, { x: EDGE.x, z: EDGE.z }, 9);
+    go(tW + 2.2, tPick, null, PY + SL);
+    go(tPick + 0.1, tPick + 1.7, null, 7.2);
+    go(tPick + 1.7, tPick + 4.0, { x: HOME.x, z: HOME.z + 0.06 }, 7.2);
+    go(tPick + 4.0, tSet, null, Y + WH + SL);
+    go(tSet + 0.5, tSet + 1.5, null, 12);
+    A.each((t) => {
+      if (t < tPick || t > tW + 9.9) return;
+      if (t >= tSet) {
+        demo.position.copy(HOME);
+        demo.rotation.x = 0;
+        return;
+      }
+      // the upper edge hangs under the hook; while the foot is still on the pile the panel leans
+      const ty = crane.hook.y - SL;
+      const c = Math.min(1, Math.max(0, (ty - PY) / WH));
+      const th = Math.acos(c);
+      demo.rotation.x = -th;
+      demo.position.set(crane.hook.x, ty - WH * c, crane.hook.z - 0.06 + WH * Math.sin(th));
+    });
+    // two workers by the wall: they tie the bars, then guide the panel in
+    const wcrew = [[7.5, 2.7], [9.2, 2.9]].map(([x, z], i) => {
+      const w = walker(A, { vest: i ? 'vest' : 'vestOrange', helmet: 'helmetYellow', ground: () => Y });
+      w.g.visible = false;
+      g.add(w.g);
+      A.span(w.g, tW + 0.2, T.walls.end);
+      w.place(0, x, z, 90);
+      w.drive(tPick + 2.6, tPick + 3.6, [[x, z], [x + (i ? 0.3 : -0.3), z + 1.5]], { ease: 'io' });
+      w.drive(tSet - 0.6, tSet + 0.2, [[x + (i ? 0.3 : -0.3), z + 1.5], [x, 2.55]], { ease: 'io' });
+      return w;
+    });
+    A.each((t) => {
+      if (!wcrew[0].g.visible) return;
+      wcrew.forEach((w, i) => {
+        if (t < tPick + 2.4) w.arms.L = w.arms.R = 1.0 + 0.35 * Math.sin(t * 5 + i * 2); // tying
+        else if (t > tSet - 1.6 && t < tSet + 1.4) w.arms.L = w.arms.R = 1.5 + 0.2 * Math.sin(t * 3 + i); // hands on the panel
+        else w.arms.L = w.arms.R = null;
+      });
+    });
+    const tRest = tW + 9.9; // the other forms
+    const tCast = tW + 13.2;
     groups.forEach((name, i) => {
       const rb = wallRebar(name).mesh(M.rebar);
       const fm = formGroup(wallForms(name), M);
@@ -382,26 +538,27 @@ export default {
         o.visible = false;
         g.add(o);
       }
-      A.drop(rb, tW + 0.4 + i * 0.7, tW + 1.2 + i * 0.7, 3.5);
+      A.grow(rb, tW + 0.3 + i * 0.5, tW + 1.9 + i * 0.5, 'y', 'lin'); // tied in place, from the starters up
       A.show(bo, tW + 2.6);
-      A.drop(fm, tW + 3.0 + i * 0.8, tW + 3.9 + i * 0.8, 3.8);
-      A.show(cc, tW + 6.4);
+      A.grow(fm, tRest + i * 0.8, tRest + 1.0 + i * 0.8, 'y');
+      A.show(cc, tCast);
       W[name] = { rb, fm, cc, bo };
     });
-    A.hide(world.found.starters[1], tW + 6.4);
-    A.hide(world.found.starters[2], tW + 6.4);
-    label('רשתות פלדה', V(-8.3, Y + 3.3, 1.55), tW + 1.4, tW + 3.2);
-    label('תבניות', V(1.4, Y + 3.2, 7), tW + 5.0, T.walls.end);
-    go(tW + 0.3, tW + 4.0, { slew: -Math.PI * 1.12, r: 20, dir: true }, 12);
-    go(tW + 4.2, T.walls.end, { slew: -Math.PI * 0.9, r: 14, dir: true }, 12);
+    A.hide(world.found.starters[1], tCast);
+    A.hide(world.found.starters[2], tCast);
+    A.hide(pile, tRest + 1.2);
+    label('רשתות פלדה', V(8.3, Y + 3.3, 1.55), tW + 1.2, tW + 2.8);
+    label('תבנית גדולה', () => demo.position.clone().add(V(0, WH + 0.4, 0)), tPick + 1.6, tSet + 0.6);
+    label('תבניות', V(1.4, Y + 3.2, 7), tRest + 1.6, T.walls.end);
+    go(tRest + 0.2, T.walls.end, { slew: -Math.PI * 0.9, r: 14, dir: true }, 12);
 
     const tCo = T.core.t0;
-    A.lift(W.core.fm, tCo + 0.5, tCo + 1.7, 4);
+    A.shrink(W.core.fm, tCo + 0.5, tCo + 1.7, 'y');
     label('חדר המדרגות', V(-1.5, Y + 3.3, 4.6), tCo + 2.0, T.core.end - 0.3);
     label('פיר המעלית', V(1.4, Y + 3.3, 5.6), tCo + 3.6, T.core.end - 0.3);
     const tMa = T.mamad.t0;
-    A.lift(W.mamadW.fm, tMa + 0.4, tMa + 1.5, 4);
-    A.lift(W.mamadE.fm, tMa + 0.7, tMa + 1.8, 4);
+    A.shrink(W.mamadW.fm, tMa + 0.4, tMa + 1.5, 'y');
+    A.shrink(W.mamadE.fm, tMa + 0.7, tMa + 1.8, 'y');
     label('ממ״ד', V(-8.3, Y + 3.3, 0), tMa + 1.8, T.mamad.end - 0.3);
     label('קיר בעובי 30 ס״מ', V(-8.3, Y + CLEAR, 1.55), tMa + 3.4, T.mamad.end - 0.3);
     dry(matW, tMa + 1.5, T.done.t0 + 2);
@@ -428,14 +585,17 @@ export default {
     cam.to(tRe, T.reach.end - 0.6, { az: 24, el: 36, d: 120, at: [4, 9, -3] }, 'lin');
     cam.cut(tCol - 0.3, { az: 30, el: 20, d: 44, at: [11, 4, 3], fov: 30 });
     cam.to(tCol + 1.2, tCol + 4.2, { az: 22, el: 16, d: 17, at: [cx, Y + 2.2, cz] });
-    cam.to(tCf, T.colform.end - 0.2, { az: 14, el: 17, d: 15, at: [cx, Y + 1.9, cz] }, 'lin');
+    cam.to(tCf, T.colform.end - 0.2, { az: 8, el: 22, d: 11.5, at: [cx - 0.2, Y + 1.5, cz + 0.8] }, 'lin');
     cam.to(tBk - 0.2, tBk + 1.6, { az: 30, el: 18, d: 40, at: [12, 3.5, 0.5] });
     cam.to(tBk + 2.4, tBk + 5.0, { az: 20, el: 14, d: 19, at: [cx, Y + 3.2, cz] });
     cam.to(tSt, tSt + 2.4, { az: 12, el: 18, d: 15, at: [cx, Y + 2.2, cz] });
     cam.to(tSt + 2.6, tSt + 5.2, { az: -6, el: 30, d: 52, at: [0, 2, 0] });
     cam.to(tSt + 5.4, T.colstrip.end, { az: 6, el: 30, d: 50, at: [0, 2, 0] }, 'lin');
-    cam.to(tW, tW + 3, { az: 16, el: 32, d: 48, at: [0, 2, 0] });
-    cam.to(tW + 3.2, T.walls.end, { az: 24, el: 32, d: 46, at: [0, 2, 0] }, 'lin');
+    cam.to(tW, tW + 2.4, { az: 34, el: 26, d: 34, at: [12, 1.5, 2.5] });
+    cam.to(tW + 2.6, tW + 6.4, { az: 26, el: 20, d: 30, at: [12.5, 4, 2.5] }, 'lin');
+    cam.to(tW + 6.6, tW + 8.6, { az: 16, el: 20, d: 15, at: [8.5, Y + 1.9, 2.2] });
+    cam.to(tW + 10.0, tW + 12.4, { az: 22, el: 32, d: 47, at: [0, 2, 0] });
+    cam.to(tW + 12.6, T.walls.end, { az: 24, el: 32, d: 46, at: [0, 2, 0] }, 'lin');
     cam.to(tCo, tCo + 2.2, { az: 18, el: 38, d: 27, at: [0, 1.6, 4.4] });
     cam.to(tCo + 2.4, T.core.end, { az: 10, el: 38, d: 26, at: [0, 1.6, 4.4] }, 'lin');
     cam.to(tMa, tMa + 2.2, { az: -34, el: 32, d: 22, at: [-8.3, 1.6, 0] });

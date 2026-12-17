@@ -67,3 +67,54 @@ export function truckDelivery(A, g, { load, size = [1, 1, 1], tIn, tLift, dest, 
   A.hide(truck.g, tGone);
   return { truck, tDown, tGone, sling };
 }
+
+/**
+ * A worker carries `obj` in his hands between t0 and t1. Before t0 it rests where it was built,
+ * after t1 it is at `to` = { pos: [x, y, z], ry }. The caller drives the walker `w` so that he is
+ * at the thing at t0 and at its place at t1. ahead / up: where the hands are; yaw: how the thing
+ * is turned relative to the walker. After `until` (if given) this lets go of the object.
+ */
+export function carry(A, w, obj, t0, t1, to, { ahead = 0.4, up = 0.15, yaw = 0, arms = 0.9, until = Infinity, tilt = 0 } = {}) {
+  const p0 = obj.position.clone();
+  const r0 = obj.rotation.clone();
+  const p1 = new THREE.Vector3(...to.pos);
+  const hand = new THREE.Vector3();
+  const IN = 0.3;
+  const OUT = 0.35;
+  A.each((t) => {
+    if (t > until) return;
+    if (t < t0) {
+      obj.position.copy(p0);
+      obj.rotation.copy(r0);
+      return;
+    }
+    if (t > t1 + OUT) {
+      obj.position.copy(p1);
+      obj.rotation.set(0, to.ry || 0, 0);
+      return;
+    }
+    const g = w.g;
+    const ry = g.rotation.y;
+    hand.set(g.position.x + Math.cos(ry) * ahead, g.position.y + up, g.position.z - Math.sin(ry) * ahead);
+    if (t < t0 + IN) {
+      const k = (t - t0) / IN;
+      obj.position.lerpVectors(p0, hand, k);
+      obj.rotation.set(r0.x * (1 - k), r0.y + (ry + yaw - r0.y) * k, r0.z * (1 - k) + tilt * k);
+    } else if (t <= t1) {
+      obj.position.copy(hand);
+      obj.rotation.set(0, ry + yaw, tilt);
+    } else {
+      const k = (t - t1) / OUT;
+      obj.position.lerpVectors(hand, p1, k);
+      const d = (to.ry || 0) - ry - yaw;
+      obj.rotation.set(0, ry + yaw + Math.atan2(Math.sin(d), Math.cos(d)) * k, tilt * (1 - k));
+    }
+  });
+  // his arms are out while he carries
+  A.each((t) => {
+    if (t >= t0 && t <= t1 + OUT) w.arms.L = w.arms.R = arms;
+    else if (w.carrying === obj) w.arms.L = w.arms.R = null;
+    if (t >= t0 && t <= t1 + OUT) w.carrying = obj;
+    else if (w.carrying === obj) w.carrying = null;
+  });
+}
