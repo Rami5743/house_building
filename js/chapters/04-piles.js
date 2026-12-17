@@ -14,7 +14,7 @@ import { person } from '../world/people.js';
 const beats = [
   ['start', 'האדמה שקרובה לפני השטח רכה מדי, ולא תחזיק בניין של חמש קומות.'],
   ['piles', 'לכן הבניין יעמוד על *כלונסאות*: עמודי בטון ארוכים בתוך האדמה,'],
-  ['piles2', 'שיורדים עד שכבה עמוקה ויציבה, ומעבירים אליה את המשקל.'],
+  ['piles2', 'שיורדים עד שכבה עמוקה ויציבה, ומעבירים אליה את המשקל.', { hold: 1 }],
   ['rig', '*מכונת קידוח* יורדת לבור, מרימה את התורן, ונעמדת מעל הסימון.', { hold: 2.2 }],
   ['drill', 'מקדח ספירלי מסתובב וחודר לאדמה. כאן הוא יורד אחד־עשר מטר.', { hold: 3 }],
   ['spoil', 'מדי פעם הוא עולה מלא באדמה, ומנער אותה הצידה בסיבוב מהיר.', { hold: 2 }],
@@ -125,12 +125,20 @@ export default {
     g.add(panel);
     const tOpen = T.piles2.t0 + 0.4;
     const tClose = T.bars.t0 - 0.6;
+    // it closes while the rig comes in, and opens again when the drilling starts
+    const tShut = T.rig.t0 - 0.9;
+    const tAgain = T.drill.t0 - 0.5;
     A.show(panel, tOpen);
     A.tween(panel.scale, 'y', tOpen, tOpen + 1.4, 1, 'io', 0.001);
+    A.tween(panel.scale, 'y', tShut, tShut + 0.7, 0.001);
+    A.hide(panel, tShut + 0.7);
+    A.show(panel, tAgain);
+    A.tween(panel.scale, 'y', tAgain, tAgain + 1.0, 1);
     A.tween(panel.scale, 'y', tClose, tClose + 1.0, 0.001);
     A.hide(panel, tClose + 1.0);
-    label('קרקע רכה', new THREE.Vector3(px - 2.4, F - 2.6, pz), tOpen + 1.2, T.drill.t0 + 2);
-    label('שכבה יציבה', new THREE.Vector3(px - 2.4, F - 10.4, pz), tOpen + 1.6, T.drill.end);
+    label('קרקע רכה', new THREE.Vector3(px - 2.4, F - 2.6, pz), tOpen + 1.2, tShut);
+    label('שכבה יציבה', new THREE.Vector3(px - 2.4, F - 10.4, pz), tOpen + 1.6, tShut);
+    label('שכבה יציבה', new THREE.Vector3(px - 2.4, F - 10.4, pz), tAgain + 1.0, T.drill.end);
     // the pile to come, as a ghost in the section
     const one = cyl(PILE.r, DEEP, new THREE.MeshBasicMaterial({ color: 0xffa033, transparent: true, opacity: 0 }), { seg: 14, pos: [px, F - DEEP / 2, pz], cast: false });
     one.renderOrder = 21;
@@ -138,8 +146,8 @@ export default {
     g.add(one);
     A.show(one, tOpen + 1.2);
     A.tween(one.material, 'opacity', tOpen + 1.2, tOpen + 2.0, 0.6, 'io', 0);
-    A.tween(one.material, 'opacity', T.rig.t0 + 3, T.rig.t0 + 4, 0);
-    A.hide(one, T.rig.t0 + 4);
+    A.tween(one.material, 'opacity', tShut - 0.2, tShut + 0.4, 0);
+    A.hide(one, tShut + 0.4);
 
     // ---- the rig ---------------------------------------------------------------------------
     const rig = pilingRig(A, { ground: groundAt });
