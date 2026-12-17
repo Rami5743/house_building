@@ -5,7 +5,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, merged } from '../world/geo.js';
 import { makeTower } from '../world/tower.js';
-import { blockBatch } from '../world/plan.js';
+import { blockBatch, blockWalls, blockBoxes } from '../world/plan.js';
 import { scaffold } from '../world/scaffold.js';
 import { B, floorY, COLUMNS, CORE, ROOF } from '../world/spec.js';
 import {
@@ -110,6 +110,36 @@ export default {
       inner.push(q);
     }
     world.blocks = { outer, inner };
+    /**
+     * Between t0 and t1 the partitions of storey k stand only up to h: the part above is lifted away,
+     * for a view of what is done on the floor of a small room.
+     */
+    world.blocks.cut = (k, t0, t1, h = 0.6) => {
+      const lo = new BoxBatch();
+      const hi = new BoxBatch();
+      for (const w of blockWalls(k)) {
+        if (w.kind !== 'int') continue;
+        for (const [x0, y0, z0, x1, y1, z1] of blockBoxes(w)) {
+          if (y0 < h) lo.span(x0, y0, z0, x1, Math.min(y1, h), z1);
+          if (y1 > h) hi.span(x0, Math.max(y0, h), z0, x1, y1, z1);
+        }
+      }
+      const low = lo.mesh(M.block);
+      const high = hi.mesh(M.block);
+      for (const m of [low, high]) {
+        m.position.y = floorY(k);
+        m.visible = false;
+        tower.body[k].add(m);
+      }
+      A.hide(inner[k], t0);
+      A.show(low, t0);
+      A.show(high, t0);
+      A.lift(high, t0, t0 + 1.0, 5, 'in');
+      A.drop(high, t1 - 1.0, t1, 5, 'out3');
+      A.hide(low, t1);
+      A.hide(high, t1);
+      A.show(inner[k], t1);
+    };
     const sc = scaffold(M);
     scene.add(sc.g);
     world.scaffold = sc;
