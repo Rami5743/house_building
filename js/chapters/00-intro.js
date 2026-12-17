@@ -1,21 +1,13 @@
-// Opening: the empty lot, and the building that will stand on it, shown as a
-// see-through model in three parts.
+// Opening: the empty lot, and the building that will stand on it, shown for a
+// moment as a see-through model.
 
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch } from '../world/geo.js';
-import { B, floorY, COLUMNS, MAMAD, CORE, BALCONIES, ROOF, PILES, PILE } from '../world/spec.js';
+import { B, floorY, COLUMNS, MAMAD, CORE, BALCONIES, ROOF } from '../world/spec.js';
 
 const beats = [
   ['lot', 'זה המגרש. שטח ריק בין בניינים, ברחוב מגורים רגיל.', { hold: 1.2 }],
   ['goal', 'בעוד כשנתיים יעמוד כאן בניין מגורים בן חמש קומות.', { hold: 0.6 }],
-  ['how', 'כמו רוב הבניינים בארץ, הוא ייבנה מ*בטון* ומ*בלוקים*.'],
-  ['three', 'את העבודה אפשר לחלק לשלושה חלקים גדולים.'],
-  ['p1a', 'הראשון הוא *היסודות*, החלק שנמצא מתחת לאדמה.'],
-  ['p1b', 'הם מעבירים את כל משקל הבניין אל הקרקע.'],
-  ['p2a', 'השני הוא *השלד*: העמודים, הקירות והתקרות מבטון.'],
-  ['p2b', 'השלד נושא את הבניין ומחזיק אותו יציב.'],
-  ['p3a', 'השלישי הוא כל מה שהופך את השלד לבית:'],
-  ['p3b', 'קירות, *מערכות* כמו מים וחשמל, ו*גמר* כמו טיח וריצוף.'],
   ['go', 'נעקוב אחרי הבנייה מהיום הראשון, שלב אחרי שלב.', { hold: 1.0 }],
 ];
 
@@ -38,18 +30,6 @@ function ghostPart(geo, colour, { through = false } = {}) {
     g.visible = part.level > 0.004;
   };
   return part;
-}
-
-function foundationGeo() {
-  const b = new BoxBatch();
-  for (const [x, z] of PILES) {
-    b.add(x, -0.6 - PILE.depth / 2, z, PILE.r * 1.8, PILE.depth, PILE.r * 1.8, Math.PI / 4);
-    b.add(x, -1.05, z, 1.3, 0.8, 1.3);
-  }
-  // ground beams along the column lines
-  for (const z of [-6.85, 0, 6.85]) b.add(0, -0.3, z, 19.6, 0.6, 0.35);
-  for (const x of [-9.8, -5, 0, 5, 9.8]) b.add(x, -0.3, 0, 0.35, 0.6, 13.6);
-  return b.build();
 }
 
 function skeletonGeo() {
@@ -83,15 +63,14 @@ export default {
   id: 'intro',
   title: 'פתיחה',
   card: false,
-  poster: 6.5,
+  poster: 10.5,
   beats,
 
   build({ scene, A, T, cam }) {
-    const found = ghostPart(foundationGeo(), 0xffa033, { through: true });
     const skel = ghostPart(skeletonGeo(), 0x8fd0ff);
     const env = ghostPart(envelopeGeo(), 0xffffff);
     env.faceMax = 0.72;
-    const parts = [found, skel, env];
+    const parts = [skel, env];
     for (const p of parts) scene.add(p.group);
     A.each(() => parts.forEach((p) => p.apply()));
 
@@ -99,23 +78,12 @@ export default {
 
     // the camera: a slow arc around the lot, coming closer
     cam.cut(0, { az: 58, el: 34, d: 118, at: [3, 2, 0], fov: 30 });
-    cam.to(0, T.three.t0, { az: 30, el: 26, d: 88, at: [3, 5, 0] }, 'out');
-    cam.to(T.three.t0, T.p1b.end, { az: 22, el: 14, d: 70, at: [1, 1.5, 0] });
-    cam.to(T.p2a.t0, T.p2b.end, { az: 34, el: 20, d: 74, at: [1, 7, 0] });
-    cam.to(T.p3a.t0, T.p3b.end, { az: 42, el: 22, d: 78, at: [2, 7, 0] });
+    cam.to(0, T.go.t0, { az: 34, el: 26, d: 90, at: [3, 5, 0] }, 'out');
     cam.to(T.go.t0, T.go.end + 0.7, { az: 32, el: 28, d: 84, at: [3, 3, 0] });
 
-    // the whole building appears as a white model
+    // the whole building appears as a white model, and fades away again
     lvl(env, T.goal.t0 + 0.2, 1, 1.4);
     lvl(skel, T.goal.t0 + 0.2, 0.25, 1.4);
-    // then the three parts, one at a time
-    lvl(env, T.three.t0, 0.12);
-    lvl(skel, T.three.t0, 0.12);
-    lvl(found, T.p1a.t0, 1);
-    lvl(found, T.p2a.t0, 0.3);
-    lvl(skel, T.p2a.t0, 1);
-    lvl(skel, T.p3a.t0, 0.3);
-    lvl(env, T.p3a.t0, 1);
     for (const p of parts) lvl(p, T.go.t0 + 0.8, 0, 1.4);
   },
 };

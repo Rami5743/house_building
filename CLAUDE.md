@@ -1,6 +1,6 @@
 # house_building
 
-An animated film, about 22 minutes long (15 chapters, all built), showing how a five-storey apartment
+An animated film, about 21 minutes long (15 chapters, all built), showing how a five-storey apartment
 building is built in Israel (cast-in-place concrete frame, block walls). It
 runs live in the browser with three.js and is served by GitHub Pages from the
 root of `main`. `PLAN.md` (Hebrew) is the plan of the film, chapter by chapter.
