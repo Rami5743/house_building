@@ -90,7 +90,8 @@ const result = await page.evaluate(
       for (let p = o; p && p !== scene; p = p.parent) if (p.name) names.unshift(p.name);
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
       const own = ownerOf.get(o);
-      return `${own !== undefined ? `[${movers[own].kind}#${own}] ` : ''}${names.join('/') || '?'} (${matName.get(mat) || `#${mat.color ? mat.color.getHexString() : '?'}`}, ${o.isInstancedMesh ? 'instanced ' : ''}${o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3} tris)`;
+      const what = matName.get(mat) || `#${mat.color ? mat.color.getHexString() : '?'}`;
+      return own !== undefined ? { group: `${movers[own].kind}#${own}`, what } : { group: names.join('/') || '?', what };
     };
 
     if (boxes) {
@@ -264,7 +265,7 @@ const result = await page.evaluate(
           let rec = hits.get(key);
           if (!rec) {
             at.applyMatrix4(m.g.matrixWorld);
-            rec = { mover: `${m.kind}#${mi}`, what: describe(o), times: [], at: [at.x, at.y, at.z].map((x) => +x.toFixed(1)) };
+            rec = { mover: `${m.kind}#${mi}`, ...describe(o), times: [], at: [at.x, at.y, at.z].map((x) => +x.toFixed(1)) };
             hits.set(key, rec);
           }
           rec.times.push(+t.toFixed(2));
@@ -286,23 +287,37 @@ if (result.boxes) {
 const where = (t) => {
   const ch = film.chapters.find((c) => t >= c.t0 && t < c.t1) || film.chapters[film.chapters.length - 1];
   let beat = '';
-  for (const [id, b] of Object.entries(ch.T)) if (t >= b.t0 && t < b.end) beat = id;
+  for (const [id, b] of Object.entries(ch.T)) if (id !== '$' && t >= b.t0 && t < b.end) beat = id;
   const b = ch.T[beat];
   return `${ch.id}:${beat}${b ? `+${(t - b.t0).toFixed(1)}` : ''}`;
 };
-const rows = [];
+// one line for each mover and each thing it touches: the parts of that thing and the runs of time
+const groups = new Map();
 for (const h of result.hits) {
-  // split the times into runs
-  let a = h.times[0];
+  const key = `${h.mover}|${h.group}`;
+  let gr = groups.get(key);
+  if (!gr) groups.set(key, (gr = { mover: h.mover, group: h.group, parts: new Set(), times: new Set(), at: h.at }));
+  gr.parts.add(h.what);
+  for (const t of h.times) gr.times.add(t);
+}
+const rows = [];
+for (const gr of groups.values()) {
+  const times = [...gr.times].sort((a, b) => a - b);
+  const runs = [];
+  let a = times[0];
   let prev = a;
-  for (const t of [...h.times.slice(1), Infinity]) {
-    if (t - prev > step * 2.5) {
-      rows.push({ t0: a, t1: prev, ...h });
+  for (const t of [...times.slice(1), Infinity]) {
+    if (t - prev > Math.max(1, step * 2.5)) {
+      runs.push([a, prev]);
       a = t;
     }
     prev = t;
   }
+  rows.push({ ...gr, runs, t0: times[0] });
 }
 rows.sort((p, q) => p.t0 - q.t0);
-for (const r of rows) console.log(`${r.t0.toFixed(1).padStart(7)}–${r.t1.toFixed(1).padEnd(7)} ${where(r.t0).padEnd(24)} ${r.mover.padEnd(15)} ${r.what}  near ${r.at.join(', ')}`);
+for (const r of rows) {
+  const runs = r.runs.slice(0, 6).map(([a, b]) => `${a.toFixed(1)}-${b.toFixed(1)}`).join(' ') + (r.runs.length > 6 ? ` … (${r.runs.length} runs)` : '');
+  console.log(`${where(r.t0).padEnd(22)} ${r.mover.padEnd(15)} ${r.group}  [${[...r.parts].slice(0, 5).join(', ')}]  near ${r.at.join(', ')}  at ${runs}`);
+}
 console.log(`${rows.length} contact(s) between ${from.toFixed(1)} and ${to.toFixed(1)}`);

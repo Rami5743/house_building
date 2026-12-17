@@ -11,16 +11,16 @@ import { CLEAR, walls, wallConcrete, columnConcrete, columnCage, wallRebar, bloc
 import { person } from '../world/people.js';
 
 const beats = [
-  ['crane', 'מכאן הבניין עולה לגובה. כדי להרים אליו חומרים מקימים *עגורן צריח*.', { hold: 1 }],
+  ['crane', 'מכאן הבניין עולה לגובה. כדי להרים אליו חומרים בונים *עגורן צריח*.', { hold: 1 }],
   ['mobile', '*מנוף נייד* מרכיב אותו חלק אחרי חלק: בסיס כבד, ועליו חוליות התורן.', { hold: 5 }],
   ['top', 'בראש התורן: צריח מסתובב, תא המפעיל, וזרוע קצרה עם משקולות בטון.', { hold: 2.5 }],
   ['jib', 'ולצד השני זרוע ארוכה. לאורכה נוסעת עגלה, וממנה יורד הוו.', { hold: 3.5 }],
   ['reach', 'העגורן מסתובב, והוו מגיע לכל נקודה בבניין.', { hold: 2.5 }],
-  ['col', 'מתחילים בעמודים. על הקוצים שבולטים מהרצפה מלבישים כלוב זיון,', { hold: 1.5 }],
+  ['col', 'מתחילים בעמודים. על הקוצים שבולטים מהרצפה מלבישים כלוב פלדה,', { hold: 1.5 }],
   ['colform', 'וסוגרים סביבו תבנית שעומדת ישר לגמרי.', { hold: 1.5 }],
   ['bucket', 'העגורן מביא בטון ב*דלי יציקה*, והוא נשפך לתבנית דרך שרוול.', { hold: 4 }],
   ['colstrip', 'למחרת פותחים את התבנית. בראש העמוד מחכים קוצים לקומה הבאה.', { hold: 5 }],
-  ['walls', 'קירות הבטון נבנים באותה שיטה: רשתות זיון, ותבניות גדולות משני הצדדים.', { hold: 2.5 }],
+  ['walls', 'את קירות הבטון בונים באותה דרך: רשתות פלדה, ותבניות גדולות משני הצדדים.', { hold: 2.5 }],
   ['core', 'אלה קירות *חדר המדרגות* ו*פיר המעלית*. הם גם מחזקים את הבניין ברעידת אדמה.', { hold: 1 }],
   ['mamad', 'וזה ה*ממ״ד*, החדר המוגן של הדירה. הקירות שלו מבטון עבה במיוחד.', { hold: 1 }],
   ['open', 'במקום של דלת או חלון שמים בתבנית ארגז, והבטון לא נכנס אליו.', { hold: 1.5 }],
@@ -192,7 +192,7 @@ export default {
     go(tCol + 3.2, tCol + 4.6, null, Y + CAGE + SLING);
     ride(cage, tCol - 0.35, tCol + 4.65, YARD, V(cx, Y, cz), CAGE + SLING);
     go(tCol + 4.9, tCol + 5.8, null, 11);
-    label('כלוב זיון', () => cage.position.clone().add(V(0.5, 2.6, 0)), tCol + 1.0, T.col.end);
+    label('כלוב פלדה', () => cage.position.clone().add(V(0.5, 2.6, 0)), tCol + 1.0, T.col.end);
     const crewSpots = [[cx + 0.9, cz + 1.0, 3.9], [cx - 0.95, cz - 0.7, 0.6]];
     const crew = crewSpots.map(([x, z, ry], i) => {
       const p = person({ vest: i ? 'vestOrange' : 'vest', helmet: i ? 'helmetYellow' : 'helmet' });
@@ -327,7 +327,7 @@ export default {
     });
     A.hide(world.found.starters[1], tW + 6.4);
     A.hide(world.found.starters[2], tW + 6.4);
-    label('רשתות זיון', V(-8.3, Y + 3.3, 1.55), tW + 1.4, tW + 3.2);
+    label('רשתות פלדה', V(-8.3, Y + 3.3, 1.55), tW + 1.4, tW + 3.2);
     label('תבניות', V(1.4, Y + 3.2, 7), tW + 5.0, T.walls.end);
     go(tW + 0.3, tW + 4.0, { slew: -Math.PI * 1.12, r: 20, dir: true }, 12);
     go(tW + 4.2, T.walls.end, { slew: -Math.PI * 0.9, r: 14, dir: true }, 12);

@@ -437,13 +437,8 @@ export function buildEnv(scene, renderer) {
     c.rotation.y = Math.PI;
     cars.add(c);
   }
-  for (let x = -140; x < 150; x += 6.2) {
-    if (r() < 0.5) continue;
-    if (x > -22 && x < 40) continue;
-    const c = car(colours[k++ % colours.length]);
-    c.position.set(x, 0, S.road0 + 1.15);
-    cars.add(c);
-  }
+  // nobody parks on the side of the site: its trucks drive there
+  for (let x = -140; x < 150; x += 6.2) r();
   env.add(merged(cars));
   const poles = new BoxBatch();
   const heads = new BoxBatch();
