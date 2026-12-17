@@ -37,13 +37,19 @@ function lattice(w, h, chord = 0.12, brace = 0.06) {
 }
 
 /** A jib section from x0 to x1: two chords below, one above, braces between. */
-function jibSection(x0, x1, yb, yt, hw) {
+function jibSection(x0, x1, yb, yt, hw, taper = 0) {
   const b = new BoxBatch();
   const len = x1 - x0;
   const mid = (x0 + x1) / 2;
   b.add(mid, yb, hw, len, 0.12, 0.12);
   b.add(mid, yb, -hw, len, 0.12, 0.12);
-  b.add(mid, yt, 0, len, 0.14, 0.14);
+  // the upper chord: level, and over the last `taper` metres it comes down to the tip
+  const xt = x1 - taper;
+  const top = (x) => (x <= xt ? yt : yt - (yt - yb - 0.35) * ((x - xt) / taper));
+  if (taper) {
+    b.add((x0 + xt) / 2, yt, 0, xt - x0, 0.14, 0.14);
+    b.bar([xt, yt, 0], [x1, top(x1), 0], 0.14);
+  } else b.add(mid, yt, 0, len, 0.14, 0.14);
   const n = Math.round(len / 1.5);
   const d = len / n;
   for (let i = 0; i < n; i++) {
@@ -51,13 +57,18 @@ function jibSection(x0, x1, yb, yt, hw) {
     const xb = xa + d;
     const xm = (xa + xb) / 2;
     for (const s of [1, -1]) {
-      b.bar([xa, yb, s * hw], [xm, yt, 0], 0.055);
-      b.bar([xm, yt, 0], [xb, yb, s * hw], 0.055);
+      b.bar([xa, yb, s * hw], [xm, top(xm), 0], 0.055);
+      b.bar([xm, top(xm), 0], [xb, yb, s * hw], 0.055);
     }
     b.add(xa + 0.03, yb, 0, 0.055, 0.055, 2 * hw);
     b.bar([xa, yb, hw], [xb, yb, -hw], 0.045);
   }
   b.add(x1 - 0.03, yb, 0, 0.055, 0.055, 2 * hw);
+  if (taper) {
+    // the tip: a closed end frame
+    for (const s of [1, -1]) b.bar([x1, yb, s * hw], [x1, top(x1), 0], 0.08);
+    b.add(x1, yb, 0, 0.12, 0.12, 2 * hw + 0.12);
+  }
   return b;
 }
 
@@ -124,12 +135,22 @@ export function towerCrane(A, { x = 0, z = 0, sections = 9, jib = 36 } = {}) {
     cb.add(-CJ / 2 - 0.4, YB + 1.0, s * 0.7, CJ - 0.6, 0.04, 0.04);
     for (let xx = -1.0; xx > -CJ; xx -= 1.75) cb.add(xx, YB + 0.5, s * 0.7, 0.04, 1.0, 0.04);
   }
+  // the end of the counter-jib: a closed frame, and a walkway of grating between the chords
+  cb.add(-CJ - 0.4, YB, 0, 0.14, 0.22, 1.24);
+  cb.add(-0.4, YB, 0, 0.14, 0.22, 1.24);
+  for (const s of [1, -1]) cb.add(-CJ - 0.4 + 0.03, YB + 0.5, s * 0.7, 0.04, 1.0, 0.04);
+  cb.add(-CJ - 0.4 + 0.03, YB + 1.0, 0, 0.04, 0.04, 1.4);
   cjib.add(cb.mesh(M.yellow));
+  cjib.add(mesh(new BoxBatch().span(-8.6, YB + 0.08, -0.5, -0.6, YB + 0.12, 0.5).build(), M.steel));
   cjib.add(mesh(new BoxBatch().add(-5.2, YB + 0.55, 0, 1.6, 0.9, 1.0).build(), M.greyDark));
   upper.add(cjib);
   const weights = [];
   for (let i = 0; i < 3; i++) {
-    const w = mesh(new BoxBatch().add(-CJ + 0.3 + i * 0.75, YB - 0.9, 0, 0.6, 2.4, 1.7).build(), M.concrete);
+    // a slab that hangs between the two chords, its shoulders resting on them
+    const wx = -CJ + 0.3 + i * 0.75;
+    const w = new THREE.Group();
+    w.add(mesh(new BoxBatch().add(wx, YB - 1.14, 0, 0.55, 2.5, 0.94).add(wx, YB + 0.24, 0, 0.55, 0.26, 1.5).build(), M.concrete));
+    w.add(mesh(new BoxBatch().add(wx, YB + 0.45, 0, 0.08, 0.18, 0.3).build(), M.steel)); // the lifting eye
     upper.add(w);
     weights.push(w);
   }
@@ -138,7 +159,10 @@ export function towerCrane(A, { x = 0, z = 0, sections = 9, jib = 36 } = {}) {
   const J0 = 0.75;
   const per = jib / 3;
   for (let i = 0; i < 3; i++) {
-    const s = mesh(jibSection(J0 + i * per, J0 + (i + 1) * per, YB, YT, 0.6).build(), M.yellow);
+    const sg = mesh(jibSection(J0 + i * per, J0 + (i + 1) * per, YB, YT, 0.6, i === 2 ? 3 : 0).build(), M.yellow);
+    const s = new THREE.Group();
+    s.add(sg);
+    if (i === 2) s.add(mesh(new BoxBatch().add(J0 + jib + 0.06, YB + 0.5, 0, 0.14, 0.2, 0.14).build(), M.red)); // the lamp at the tip
     upper.add(s);
     jibs.push(s);
   }

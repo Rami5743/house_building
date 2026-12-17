@@ -7,14 +7,17 @@ import { BoxBatch, stretchBox, mesh } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { B, CRANE, COLUMNS } from '../world/spec.js';
 import { towerCrane, mobileCrane, concreteBucket } from '../world/cranes.js';
+import { flatbed } from '../world/vehicles.js';
 import { CLEAR, walls, wallConcrete, columnConcrete, columnCage, wallRebar, blockouts, wallForms, columnForms, formGroup } from '../world/structure.js';
 import { person } from '../world/people.js';
 
 const beats = [
   ['crane', 'מכאן הבניין עולה לגובה. כדי להרים אליו חומרים בונים *עגורן צריח*.', { hold: 1 }],
   ['mobile', '*מנוף נייד* מרכיב אותו חלק אחרי חלק: בסיס כבד, ועליו חוליות התורן.', { hold: 5 }],
-  ['top', 'בראש התורן: צריח מסתובב, תא המפעיל, וזרוע קצרה עם משקולות בטון.', { hold: 2.5 }],
-  ['jib', 'ולצד השני זרוע ארוכה. לאורכה נוסעת עגלה, וממנה יורד הוו.', { hold: 3.5 }],
+  ['top', 'בראש התורן: צריח מסתובב, תא המפעיל, וזרוע קצרה מאחור.', { hold: 6.6 }],
+  ['jib', 'ולצד השני זרוע ארוכה. לאורכה נוסעת עגלה, וממנה יורד הוו.', { hold: 7.9 }],
+  ['ballast', 'בסוף תולים על הזרוע הקצרה משקולות בטון.', { hold: 1.4 }],
+  ['ballast2', 'הן מאזנות את הזרוע הארוכה ואת מה שהיא מרימה.', { hold: 1.2 }],
   ['reach', 'העגורן מסתובב, והוו מגיע לכל נקודה בבניין.', { hold: 2.5 }],
   ['col', 'מתחילים בעמודים. על הקוצים שבולטים מהרצפה מלבישים כלוב פלדה,', { hold: 1.5 }],
   ['colform', 'וסוגרים סביבו תבנית שעומדת ישר לגמרי.', { hold: 1.5 }],
@@ -57,7 +60,7 @@ export default {
     // the mobile crane
     const mc = mobileCrane(A, {});
     g.add(mc.g);
-    const MC = [19.2, -3];
+    const MC = [18.6, 0];
     world.gate.open(tA - 0.8);
     A.show(mc.g, tA - 0.4);
     mc.place(0, 60, 18.6, 180);
@@ -70,16 +73,17 @@ export default {
     // every lift: { t0, t1, at(t) -> the point the hook holds, in the world }
     const lifts = [];
     const TIPY = 37;
-    // the base and the sections of the mast: from the ground beside the pad, up, over, down
-    const G = V(3.2, 0, 0.5); // beside the pad, in the crane's frame
+    // the base and the sections of the mast wait on the ground: the base beside the pad, the sections
+    // in a row along the fence. Each goes up, over, and down onto the one before.
     const mastParts = [P.base, ...P.mast];
     const cM = (T.mobile.end - 0.6 - (tMo + 1.2)) / mastParts.length;
     mastParts.forEach((p, i) => {
       const home = p.position.clone();
+      const G = i === 0 ? V(3.4, 0, 3.6) : V(7.25, 0, -1.4 + 1.85 * (i - 1)); // in the crane's frame
       const a = tMo + 1.2 + i * cM;
       const top = i === 0 ? 0.9 : 3.0;
       p.position.set(G.x, 0, G.z);
-      A.show(p, a - 0.12);
+      A.show(p, tA - 0.8);
       A.tween(p.position, 'y', a, a + 0.42 * cM, home.y + 1.3, 'io', 0);
       A.tween(p.position, 'x', a + 0.4 * cM, a + 0.72 * cM, 0, 'io', G.x);
       A.tween(p.position, 'z', a + 0.4 * cM, a + 0.72 * cM, 0, 'io', G.z);
@@ -87,27 +91,86 @@ export default {
       lifts.push({ t0: a - 0.1, t1: a + 0.92 * cM, at: (out) => out.set(CRANE.x + p.position.x, p.position.y + top + 0.5, CRANE.z + p.position.z) });
     });
     label('חוליה', () => V(CRANE.x + 1.2, H - 6, CRANE.z), T.mobile.end - 4.5, T.mobile.end - 0.5);
-    // the parts at the top rise from below, each under its own place
-    const toWorld = (lx) => V(CRANE.x + Math.cos(S0) * lx, 0, CRANE.z - Math.sin(S0) * lx);
-    const rise = (p, a, dur, lx, top) => {
-      const w = toWorld(lx);
-      A.show(p, a);
-      A.tween(p.position, 'y', a, a + dur, 0, 'out', -24);
-      lifts.push({ t0: a - 0.2, t1: a + dur + 0.1, at: (out) => out.set(w.x, H + p.position.y + top + 0.5, w.z) });
-    };
+
+    // The parts of the top come on long trucks that stop in the street. The mobile crane takes each
+    // part off the deck, turns it in the air and sets it in its place.
     const tTo = T.top.t0;
-    rise(P.slew, tTo + 0.3, 1.9, 0, 2.7);
-    rise(P.cjib, tTo + 2.6, 1.9, -6, 2.6);
-    rise(P.weights[0], tTo + 5.0, 1.8, -10.7, 1.9);
     const tJ = T.jib.t0;
-    P.jib.forEach((p, i) => rise(p, tJ + 0.2 + i * 1.7, 1.5, 6.75 + i * 12, 2.8));
-    rise(P.weights[1], tJ + 5.4, 1.2, -10.7, 1.9);
-    rise(P.weights[2], tJ + 6.7, 1.2, -10.7, 1.9);
-    for (const p of P.rig) A.show(p, tJ + 7.9);
-    label('תא המפעיל', () => V(CRANE.x + 1.6, H + 2.6, CRANE.z + 1.6), tTo + 2.4, T.top.end - 0.3);
-    label('משקולות', () => V(CRANE.x, H + 0.2, CRANE.z - 10.7), tTo + 6.4, T.jib.t0 + 2);
-    label('זרוע', () => V(CRANE.x, H + 3.2, CRANE.z + 20), tJ + 3.6, T.jib.end - 0.4);
-    label('עגלה והוו', () => crane.hook.clone().setY(crane.hook.y + 3), tJ + 8.1, T.jib.end);
+    const tBa = T.ballast.t0;
+    const PX = 1.5; // where a truck stops (its cab), in the near lane
+    const LANE = 18.6;
+    const sstep = (u) => {
+      const x = Math.min(1, Math.max(0, u));
+      return x * x * (3 - 2 * x);
+    };
+    /** A truck comes at tIn, stands, and drives on at tOut. */
+    const lorry = (tIn, tOut) => {
+      const m = flatbed(A, { deck: 14.4 });
+      m.g.visible = false;
+      g.add(m.g);
+      A.show(m.g, tIn);
+      m.place(0, 64, LANE, 180);
+      m.drive(tIn, tIn + 2.6, [[64, LANE], [PX, LANE]], { ease: 'out' });
+      m.drive(tOut, tOut + 2.8, [[PX, LANE], [-80, LANE]], { ease: 'in' });
+      A.hide(m.g, tOut + 2.8);
+      m.tIn = tIn;
+      return m;
+    };
+    /**
+     * A part of the top: it rides on the truck (at `slot`, in the truck's frame), is lifted at `a`
+     * and is in its place at a + dur. c: its middle and its underside, in the crane's upper frame.
+     */
+    const fit = (p, lorryM, slot, c, a, dur, up) => {
+      const W = V(0, 0, 0);
+      const home = V(CRANE.x, H + c[1], CRANE.z + c[0]);
+      const yc = home.y + 3.2;
+      let done = false;
+      A.show(p, lorryM.tIn);
+      A.each((t) => {
+        if (t > a + dur) {
+          if (!done) {
+            p.position.set(0, 0, 0);
+            p.rotation.y = 0;
+            done = true;
+          }
+          return;
+        }
+        done = false;
+        const tp = lorryM.g.position;
+        const sx = tp.x + slot[0];
+        const sy = lorryM.deckY + slot[1];
+        const sz = tp.z + slot[2];
+        const u = (t - a) / dur;
+        const k = sstep((u - 0.34) / 0.42); // across, and turning
+        const phi = (Math.PI / 2) * (1 - k);
+        const y = u < 0.34 ? sy + (yc - sy) * sstep(u / 0.34) : u < 0.76 ? yc : yc + (home.y - yc) * sstep((u - 0.76) / 0.24);
+        W.set(sx + (home.x - sx) * k, y, sz + (home.z - sz) * k);
+        const lx = W.z - CRANE.z;
+        const lz = -(W.x - CRANE.x);
+        p.rotation.y = phi;
+        p.position.set(lx - c[0] * Math.cos(phi), W.y - H - c[1], lz + c[0] * Math.sin(phi));
+      });
+      lifts.push({ t0: a - 0.25, t1: a + dur + 0.1, at: (out) => out.set(W.x, W.y - c[1] + up + 0.5, W.z) });
+    };
+    const YB = 1.5;
+    // first truck: the slewing unit with the cab, and the counter-jib
+    const L1 = lorry(tTo - 3.4, tTo + 8.0);
+    fit(P.slew, L1, [-0.4, 0, 0], [0, 0], tTo + 0.6, 3.3, 2.7);
+    fit(P.cjib, L1, [6.9, 0, 0], [-6.15, YB - 0.11], tTo + 4.3, 3.5, 2.6);
+    // second truck: the three sections of the jib
+    const L2 = lorry(tJ - 2.9, tJ + 9.6);
+    const jc = (i) => [6.75 + i * 12, YB - 0.06];
+    fit(P.jib[0], L2, [5.2, 1.36, 0], jc(0), tJ + 0.5, 3.0, 2.8);
+    fit(P.jib[1], L2, [5.2, 0, 0.62], jc(1), tJ + 3.7, 2.7, 2.8);
+    fit(P.jib[2], L2, [5.2, 0, -0.62], jc(2), tJ + 6.6, 2.7, 2.8);
+    for (const p of P.rig) A.show(p, tJ + 9.5);
+    // third truck: the counterweights, last
+    const L3 = lorry(tBa - 2.9, tBa + 6.4);
+    [2, 1, 0].forEach((i, n) => fit(P.weights[i], L3, [2.2 + n * 2.0, 0, 0], [-11.2 + i * 0.75, YB - 2.39], tBa + 0.3 + n * 2.0, 1.9, 2.0));
+    label('תא המפעיל', () => V(CRANE.x + 1.6, H + 2.6, CRANE.z + 1.6), tTo + 4.2, tTo + 7.4);
+    label('משקולות', () => V(CRANE.x, H + 0.2, CRANE.z - 10.7), tBa + 4.4, T.ballast2.end - 0.3);
+    label('זרוע', () => V(CRANE.x, H + 3.2, CRANE.z + 20), tJ + 6.0, tJ + 9.3);
+    label('עגלה והוו', () => crane.hook.clone().setY(crane.hook.y + 3), tJ + 9.7, T.jib.end);
     // the hook of the mobile crane holds the part in the air; between lifts it waits low
     const tmp = V(0, 0, 0);
     const tEndLifts = lifts[lifts.length - 1].t1;
@@ -185,7 +248,7 @@ export default {
     const SLING = 0.8;
     const cage = columnCage([0, 0, csx, csz]).mesh(M.rebar);
     g.add(cage);
-    A.show(cage, tRe + 3);
+    A.show(cage, tRe + 5.2);
     go(tCol - 1.0, tCol - 0.4, null, CAGE + SLING);
     go(tCol - 0.3, tCol + 0.7, null, 3.0 + CAGE + SLING);
     go(tCol + 0.7, tCol + 3.2, { x: cx, z: cz }, 3.0 + CAGE + SLING);
@@ -353,10 +416,14 @@ export default {
     cam.cut(tA - 0.8, { az: 24, el: 20, d: 62, at: [13, 2, -3], fov: 30 });
     cam.to(tA + 0.5, T.crane.end - 0.3, { az: 16, el: 16, d: 56, at: [15, 3, -4] });
     cam.to(tMo, tMo + 3.5, { az: 26, el: 8, d: 72, at: [15, 14.5, -6] });
-    cam.cut(tTo - 0.3, { az: 62, el: 5, d: 72, at: [15.5, H - 1, -5], fov: 30 });
-    cam.to(tTo, T.top.end, { az: 58, el: 5, d: 72, at: [15.5, H - 1, -8] }, 'lin');
-    cam.to(tJ, tJ + 3, { az: 56, el: 6, d: 78, at: [15.5, H - 1, 0] });
-    cam.to(tJ + 3.2, T.jib.end - 0.6, { az: 52, el: 6, d: 78, at: [15.5, H - 2, 2] }, 'lin');
+    cam.cut(tTo - 0.3, { az: 38, el: 9, d: 112, at: [11, 14, 5], fov: 30 });
+    cam.to(tTo + 2.0, tTo + 4.0, { az: 62, el: 5, d: 72, at: [15.5, H - 1, -5] });
+    cam.to(tTo + 4.2, T.top.end - 0.6, { az: 58, el: 5, d: 72, at: [15.5, H - 1, -8] }, 'lin');
+    cam.cut(tJ - 0.3, { az: 34, el: 9, d: 116, at: [11, 14, 7], fov: 30 });
+    cam.to(tJ + 1.8, tJ + 3.6, { az: 56, el: 6, d: 78, at: [15.5, H - 1, 0] });
+    cam.to(tJ + 3.8, T.jib.end - 0.6, { az: 52, el: 6, d: 78, at: [15.5, H - 2, 2] }, 'lin');
+    cam.cut(tBa - 0.3, { az: 118, el: 4, d: 40, at: [15.5, H + 0.4, -17], fov: 30 });
+    cam.to(tBa, T.ballast2.end - 0.6, { az: 110, el: 7, d: 36, at: [15.5, H + 0.6, -18] }, 'lin');
     cam.cut(tRe - 0.3, { az: 34, el: 34, d: 124, at: [4, 9, -3], fov: 30 });
     cam.to(tRe, T.reach.end - 0.6, { az: 24, el: 36, d: 120, at: [4, 9, -3] }, 'lin');
     cam.cut(tCol - 0.3, { az: 30, el: 20, d: 44, at: [11, 4, 3], fov: 30 });

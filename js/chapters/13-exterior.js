@@ -21,7 +21,7 @@ const beats = [
   ['scaf', 'הקירות גמורים. מפרקים את הפיגום, מלמעלה למטה.', { hold: 2 }],
   ['rails', 'במרפסות מרכיבים מעקות של אלומיניום וזכוכית.', { hold: 2 }],
   ['crane', 'גם העגורן גמר את העבודה שלו. מנוף נייד חוזר אל המגרש,', { hold: 1.5 }],
-  ['apart', 'ומפרק אותו חלק אחרי חלק, מהזרוע ועד הבסיס.', { hold: 9 }],
+  ['apart', 'ומפרק אותו חלק אחרי חלק, מהמשקולות ועד הבסיס.', { hold: 9 }],
   ['done', 'הבניין גמור מבחוץ.', { hold: 3 }],
 ];
 
@@ -242,10 +242,8 @@ export default {
       tt += dur;
     };
     const D = 0.9;
-    lower(P.weights[2], D * 0.8, -10.7, 1.9);
-    lower(P.weights[1], D * 0.8, -10.7, 1.9);
+    for (const i of [0, 1, 2]) lower(P.weights[i], D * 0.8, -10.7, 2.0);
     for (let i = 2; i >= 0; i--) lower(P.jib[i], D, 6.75 + i * 12, 2.8);
-    lower(P.weights[0], D * 0.8, -10.7, 1.9);
     lower(P.cjib, D, -6, 2.6);
     lower(P.slew, D, 0, 2.7);
     // the mast, from the top: a section is lifted off, set down beside the base, and taken away

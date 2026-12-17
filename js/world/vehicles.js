@@ -151,6 +151,44 @@ export function dumpTruck(A, { paint = 'white', body = 'orange', ground = null }
   return m;
 }
 
+// ---- flatbed with a long trailer ---------------------------------------------------------
+
+/**
+ * A truck with a long flat trailer, for long loads. The deck runs from x = 1.7 back to
+ * x = 1.7 - deck, and its top is at `m.deckY`. It is one rigid body: drive it straight.
+ */
+export function flatbed(A, { paint = 'white', deck = 13, ground = null } = {}) {
+  const { g, wheels, M, r } = truckBase({ paint });
+  const x0 = 1.7 - deck;
+  const b = new BoxBatch();
+  b.span(x0, 1.16, -1.25, 1.7, 1.3, 1.25); // the deck
+  b.span(x0, 0.86, -0.45, -4.1, 1.16, -0.25);
+  b.span(x0, 0.86, 0.25, -4.1, 1.16, 0.45);
+  b.span(x0 - 0.06, 0.6, -1.2, x0 + 0.06, 0.82, 1.2); // rear bar
+  g.add(b.mesh(M.greyDark));
+  const top = new BoxBatch();
+  top.span(x0 + 0.05, 1.3, -1.2, 1.65, 1.34, 1.2);
+  g.add(top.mesh(M.wood));
+  const hb = new BoxBatch();
+  hb.span(1.6, 1.3, -1.25, 1.7, 2.5, 1.25); // headboard
+  for (let x = x0 + 1; x < 1.2; x += 2.2) for (const s of [1, -1]) hb.span(x - 0.04, 1.1, s * 1.25, x + 0.04, 1.34, s * 1.31);
+  g.add(hb.mesh(M.steel));
+  for (const x of [x0 + 1.5, x0 + 2.8, x0 + 4.1]) {
+    for (const side of [1, -1]) {
+      for (const z of [1.12, 0.78]) {
+        const w = wheel(r, 0.3, M);
+        w.position.set(x, r, z * side);
+        g.add(w);
+        wheels.push(w);
+      }
+    }
+  }
+  const m = vehicle(A, g, wheels, r, { ground });
+  m.deckY = 1.34;
+  m.kind = 'flatbed';
+  return m;
+}
+
 // ---- truck with a loading crane -------------------------------------------------------
 
 /**
