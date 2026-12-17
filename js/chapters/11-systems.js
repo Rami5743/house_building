@@ -1,6 +1,6 @@
 // Chapter 11 — the systems: the pipes that rise through the shafts, water
-// and drains inside an apartment, electricity, the lift, the solar water
-// heaters on the roof, and the cabinets at the entrance.
+// and drains inside an apartment, electricity, the lift,
+// and the cabinets at the entrance. (The solar heaters go up in chapter 13, on the sealed roof.)
 
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, cyl, stretchBox } from '../world/geo.js';
@@ -18,7 +18,6 @@ const beats = [
   ['ac', 'גם למזגן מכינים מראש צינורות, מהחדר אל המרפסת.', { hold: 3 }],
   ['lift', 'בפיר המעלית מרכיבים *מסילות* לכל הגובה, ועליהן נוסע התא.', { hold: 2.5 }],
   ['lift2', 'כשהתא עולה, *משקל נגדי* יורד. כך למנוע שבראש הפיר קל יותר.', { hold: 3 }],
-  ['roof', 'על הגג, לכל דירה *דוד שמש*: קולט שחור מחמם את המים, והם נשמרים בדוד.', { hold: 5 }],
   ['ground', 'ובכניסה לבניין: ארון החשמל, מוני המים של כל הדירות וארון כיבוי אש.', { hold: 3 }],
 ];
 
@@ -399,78 +398,6 @@ export default {
     label('משקל נגדי', () => cw.position.clone().add(V(0.5, 0.8, 0)), tL2 + 1.0, tLe - 0.3);
     label('מנוע', V(cxl, HEAD + 0.4, czl), tL2 + 4.2, tLe - 0.3);
 
-    // ---- the roof: solar water heaters --------------------------------------------------------------
-    const tRf = T.roof.t0;
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x10161f, roughness: 0.15, metalness: 0.6 });
-    const heater = () => {
-      const u = new THREE.Group();
-      const TILT = 0.7; // the collector leans back from its lower edge at the front
-      const L = 1.9;
-      const ZF = 0.75; // the lower edge
-      const top = 0.2 + L * Math.sin(TILT);
-      const zb = ZF - L * Math.cos(TILT);
-      const panel = new THREE.Group();
-      panel.position.set(0, 0.2, ZF);
-      panel.rotation.x = TILT;
-      panel.add(mesh(new BoxBatch().add(0, 0.04, -L / 2, 1.0, 0.08, L).build(), glassMat));
-      panel.add(mesh(new BoxBatch().add(0, 0.04, -L / 2, 1.06, 0.06, L + 0.06).build(), M.galv));
-      u.add(panel);
-      const fr = new BoxBatch();
-      for (const x of [-0.45, 0.45]) {
-        fr.span(x - 0.025, 0, zb - 0.05, x + 0.025, top + 0.1, zb); // the back legs
-        fr.span(x - 0.025, 0, ZF - 0.03, x + 0.025, 0.2, ZF + 0.02); // the front feet
-        fr.span(x - 0.025, 0, zb - 0.05, x + 0.025, 0.04, ZF + 0.02); // along the roof
-        fr.span(x - 0.03, top + 0.1, zb - 0.32, x + 0.03, top + 0.16, zb + 0.22); // the saddle of the tank
-      }
-      fr.span(-0.45, top * 0.5, zb - 0.045, 0.45, top * 0.5 + 0.04, zb - 0.005);
-      u.add(fr.mesh(M.galv));
-      u.add(cyl(0.27, 1.3, M.white, { axis: 'x', seg: 18, pos: [0, top + 0.43, zb - 0.05] }));
-      u.add(mesh(new BoxBatch().bar([-0.3, top + 0.2, zb - 0.05], [-0.3, 0.02, zb - 0.2], 0.03).bar([0.3, top + 0.2, zb - 0.05], [0.3, 0.02, zb - 0.2], 0.03).build(), M.white));
-      u.userData.top = top + 0.7;
-      return u;
-    };
-    const heaters = [];
-    const HX = [-8.2, -6.3, -4.4, 4.5, 6.4];
-    for (let i = 0; i < 10; i++) {
-      const u = heater();
-      u.position.set(HX[i % 5], ROOFY, i < 5 ? -2.2 : -5.4);
-      u.visible = false;
-      tower.upper[B.floors - 1].add(u);
-      heaters.push(u);
-    }
-    // the crane lowers the first one, two men turn it to face the sun's side; the others follow
-    {
-      const crane = world.crane;
-      const u = heaters[0];
-      const HOME = u.position.clone();
-      const FROM = V(20.3, 0.012, 3.6); // it waits in the yard, where the truck left it
-      const DY = u.userData.top + 1.2;
-      A.show(u, tRf - 7);
-      crane.go(tRf - 6.4, tRf - 3.8, { x: FROM.x, z: FROM.z }, DY);
-      crane.go(tRf - 3.5, tRf - 1.5, null, ROOFY + 5 + DY);
-      crane.go(tRf - 1.4, tRf + 1.3, { x: HOME.x, z: HOME.z }, ROOFY + 3 + DY);
-      crane.go(tRf + 1.4, tRf + 3.0, null, ROOFY + DY);
-      crane.ride(u, tRf - 3.5, tRf + 3.1, FROM, HOME, DY, [0.45, 0.7, 0.3]);
-      crane.go(tRf + 3.4, tRf + 4.8, null, ROOFY + 12);
-      crane.go(tRf + 5.0, tRf + 7.6, { slew: Math.PI * 0.5, r: 16, dir: true }, 28);
-      const guides = [[-1.0, 0.9], [1.0, 0.6]].map(([dx, dz], i) => {
-        const m = person({ vest: i ? 'vestOrange' : 'vest', helmet: 'helmetYellow' });
-        m.position.set(HOME.x + dx, ROOFY, HOME.z + dz);
-        m.rotation.y = Math.atan2(dz, -dx);
-        m.visible = false;
-        tower.upper[B.floors - 1].add(m);
-        A.span(m, tRf - 0.3, T.roof.end - 0.2);
-        return m;
-      });
-      A.each((t) => {
-        if (!guides[0].visible) return;
-        const up = t < tRf + 3.2 ? 1.7 + 0.25 * Math.sin(t * 3) : 0.2;
-        guides.forEach((m, i) => m.pose({ armL: up, armR: up + 0.1 * i }));
-      });
-    }
-    for (let i = 1; i < 10; i++) A.drop(heaters[i], tRf + 3.8 + i * 0.3, tRf + 4.3 + i * 0.3, 1.5);
-    label('קולט', V(-8.2, ROOFY + 0.9, -1.9), tRf + 3.6, T.roof.end - 0.3);
-    label('דוד', V(-8.2, ROOFY + 2.15, -2.95), tRf + 4.2, T.roof.end - 0.3);
 
     // ---- the entrance: cabinets on the ground storey --------------------------------------------
     const tGr = T.ground.t0;
@@ -500,7 +427,7 @@ export default {
     label('כיבוי אש', V(1.35, Y + 1.75, 0.82), tGr + 3.6, T.ground.end - 0.5);
     label('כניסה', V(3.8, Y + 0.3, 7.0), tGr + 1.0, T.ground.end - 0.5);
 
-    world.systems = { flat, heaters, lobby, wires, floorPipes: [...cold, ...hot, ...drains] };
+    world.systems = { flat, lobby, wires, floorPipes: [...cold, ...hot, ...drains] };
     void mesh;
 
     // ---- the camera ----------------------------------------------------------------------------------------
@@ -525,9 +452,6 @@ export default {
     cam.cut(tLf - 0.3, { az: 24, el: 6, d: 52, at: [1.4, 8.5, 5.6], fov: 30 });
     cam.to(tLf, T.lift.end - 0.3, { az: 16, el: 6, d: 48, at: [1.4, 8.5, 5.6] }, 'lin');
     cam.to(tL2, tLe - 0.4, { az: 8, el: 8, d: 46, at: [1.4, 9, 5.6] }, 'lin');
-    cam.cut(tRf - 0.3, { az: -34, el: 16, d: 40, at: [-2, ROOFY + 3.6, -2.5], fov: 30 });
-    cam.to(tRf, tRf + 3.2, { az: -30, el: 24, d: 17, at: [-7.6, ROOFY + 1.4, -2.4] });
-    cam.to(tRf + 3.4, T.roof.end - 0.6, { az: -24, el: 30, d: 30, at: [-3, ROOFY + 0.8, -3] });
     cam.cut(tGr - 0.6, { az: 20, el: 30, d: 60, at: [2, 6, 2], fov: 30 });
     cam.to(tGr - 0.5, tGr + 1.6, { az: 26, el: 52, d: 21, at: [2.6, Y + 0.6, 3.6] });
     cam.to(tGr + 1.8, T.ground.end - 0.5, { az: 18, el: 54, d: 19, at: [2.6, Y + 0.6, 3.6] }, 'lin');
