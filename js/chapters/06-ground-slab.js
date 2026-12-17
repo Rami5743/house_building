@@ -10,8 +10,8 @@ import { pitState } from '../world/site.js';
 import { person, walker } from '../world/people.js';
 
 const beats = [
-  ['fill', 'את הרווח שסביב היסודות ממלאים בחזרה באדמה. זה ה*מילוי החוזר*.', { hold: 2.5 }],
-  ['compact', 'ממלאים שכבה אחרי שכבה, ולוחצים כל אחת במכבש, כדי שהאדמה לא תשקע בעתיד.', { hold: 1.5 }],
+  ['fill', 'את הרווח שסביב היסודות ממלאים בחזרה באדמה. זה ה*מילוי החוזר*.', { hold: 5.5 }],
+  ['compact', 'ממלאים שכבה אחרי שכבה, ולוחצים כל אחת במכבש, כדי שהאדמה לא תשקע בעתיד.', { hold: 9 }],
   ['pipes', 'לפני שסוגרים את הרצפה, מניחים מתחתיה את צינורות הביוב.', { hold: 1.5 }],
   ['earth', 'אל ברזל היסודות מרתכים פס מתכת. זו *הארקת היסוד*, שמגינה מפני התחשמלות.', { hold: 1 }],
   ['boxes', 'בין הקורות מסדרים ארגזים חלולים וקלים.', { hold: 2 }],
@@ -44,6 +44,7 @@ export default {
     const LIFT = SLAB_HOLES[1]; // the lift pit stays open
     const t0 = T.fill.t0;
     const tCo = T.compact.t0;
+    const tPi = T.pipes.t0;
 
     // ---- soil arrives: a tipper leaves a heap in the yard ---------------------------------
     const HEAP = [18.4, -7.6];
@@ -72,44 +73,47 @@ export default {
     tip.drive(a + 5.6, a + 8.4, [TS, [18.5, 8], [18.4, 11.5], [17.4, 14.6], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(tip.g, a + 8.4);
 
-    // ---- the loader carries it to the edge of the pit ----------------------------------------
+    // ---- the loader carries it: first into the gap around the foundations, then into the cells ---
     const ld = world.loader;
     const W = [19.0, 0.6];
     const S = [18.5, -3.0];
-    const D = [15.3, -4.7];
+    const D = [15.3, -4.7]; // from here the bucket tips into the gap
+    const LANE = -3.6; // the loader's lane into the building: no column or wall rises on it
+    const D2 = [12.7, LANE]; // and from here over the outer beam, into the first cell
     const tLd = a + 7.0;
     A.show(ld.g, tLd);
     ld.place(tLd - 0.01, 46, 18.4, 180);
     ld.drive(tLd, tLd + 3.0, [[46, 18.4], [24, 18.2], [19.8, 16.2], [18.9, 12], [18.9, 5], W], { ease: 'io' });
     const CYC = 3.3;
-    const N = 2;
+    const N = 5;
     const tc0 = tLd + 3.1;
     const dumps = [];
+    const tW1 = tCo + 6.8; // from here on the work is shown in jumps
     for (let i = 0; i < N; i++) {
       const tc = tc0 + i * CYC;
+      const to = i < 2 ? D : D2;
       ld.drive(tc, tc + 0.6, [W, [18.7, -1.2], S]);
       A.tween(ld.state, 'load', tc + 0.5, tc + 0.8, 1, 'lin', 0);
       A.tween(ld.state, 'tilt', tc + 0.55, tc + 0.9, 0.5);
-      heapTo(tc + 0.5, tc + 0.9, 1 - (i + 1) / N + 0.001);
+      heapTo(tc + 0.5, tc + 0.9, 1 - (i + 1) / (N + 2) + 0.001);
       ld.drive(tc + 0.9, tc + 1.5, [S, [18.8, -1.0], [19.7, 0.8]], { reverse: true });
       A.tween(ld.state, 'lift', tc + 1.0, tc + 1.9, 0.45);
-      ld.drive(tc + 1.55, tc + 2.3, [[19.7, 0.8], [18.3, -2.4], [16.7, -4.3], D]);
+      if (i === N - 1) {
+        // the last load of this part goes deep into the building, in the first jump
+        ld.drive(tc + 1.55, tW1, [[19.7, 0.8], [18.3, -2.4], [16.6, LANE + 0.1], [15.5, LANE]]);
+        break;
+      }
+      ld.drive(tc + 1.55, tc + 2.3, i < 2 ? [[19.7, 0.8], [18.3, -2.4], [16.7, -4.3], D] : [[19.7, 0.8], [18.3, -2.4], [16.2, LANE], [14.5, LANE], D2]);
       A.tween(ld.state, 'tilt', tc + 2.3, tc + 2.55, -0.75);
       A.tween(ld.state, 'load', tc + 2.32, tc + 2.6, 0, 'lin');
       dumps.push(tc + 2.4);
-      if (i < N - 1) ld.drive(tc + 2.65, tc + CYC, [D, [17.2, -4.5], [19.2, -2.4], W], { reverse: true });
+      ld.drive(tc + 2.65, tc + CYC, i < 2 ? [D, [17.2, -4.5], [19.2, -2.4], W] : [D2, [16.2, LANE], [19.2, -2.4], W], { reverse: true });
       A.tween(ld.state, 'lift', tc + 2.7, tc + 3.2, 0);
       A.tween(ld.state, 'tilt', tc + 2.7, tc + 3.2, 0.1);
     }
-    A.hide(heap, tc0 + (N - 1) * CYC + 0.9);
-    const tLx = tc0 + (N - 1) * CYC + 2.7;
-    ld.drive(tLx, tLx + 0.8, [D, [17.5, -5.0], [19.0, -6.6]], { reverse: true });
-    ld.drive(tLx + 0.9, tLx + 4.6, [[19.0, -6.6], [18.5, -2], [18.6, 6], [18.3, 11], [17.4, 14.3], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
-    A.hide(ld.g, tLx + 4.6);
-    world.gate.close(tLx + 4.4);
-    label('מילוי חוזר', new THREE.Vector3(11, 0.4, -5.2), dumps[0] + 0.3, T.fill.end + 1);
+    label('מילוי חוזר', new THREE.Vector3(11, 0.4, -5.2), dumps[0] + 0.3, T.fill.end - 0.3);
 
-    // ---- the fill rises, in three layers -------------------------------------------------------
+    // ---- the gap around the foundations is filled first, up to the ground --------------------------
     const { top } = PIT;
     const ringMat = M.soil;
     const innerMat = own(M.soil, { color: new THREE.Color(0.86, 0.8, 0.74) });
@@ -120,33 +124,92 @@ export default {
       [B.x0, B.x1, B.z1, top.z1 + 0.1],
       [top.x1, PIT.ramp.x1 + 0.1, PIT.ramp.z0 - 0.1, PIT.ramp.z1 + 0.1],
     ].map(([x0, x1, z0, z1]) => stretchBox(x0, F - 0.2, z0, x1, F, z1, ringMat, { cast: false }));
-    const ix = [B.x0 + 0.4, B.x1 - 0.4, B.z0 + 0.4, B.z1 - 0.4];
-    const inner = [
-      [ix[0], LIFT[0] - 0.1, ix[2], ix[3]],
-      [LIFT[1] + 0.1, ix[1], ix[2], ix[3]],
-      [LIFT[0] - 0.1, LIFT[1] + 0.1, ix[2], LIFT[2] - 0.1],
-    ].map(([x0, x1, z0, z1]) => stretchBox(x0, F, z0, x1, F + 0.06, z1, innerMat, { cast: false }));
-    for (const b of [...ring, ...inner]) {
+    const ringSteps = [[dumps[0] + 0.2, dumps[0] + 1.6], [dumps[1] + 0.2, dumps[1] + 1.3], [dumps[1] + 1.5, dumps[1] + 2.6]];
+    for (const b of ring) {
       b.visible = false;
       g.add(b);
+      A.show(b, ringSteps[0][0]);
+      ringSteps.forEach(([sa, sb], i) => A.stretch(b, sa, sb, { y1: F + ((0.012 - F) * (i + 1)) / 3 }, 'io'));
     }
-    const steps = [[dumps[0] + 0.2, dumps[0] + 1.6], [tCo + 1.4, tCo + 2.9], [tCo + 5.2, tCo + 6.6]];
-    steps.forEach(([sa, sb], i) => {
-      const f = (i + 1) / steps.length;
-      for (const b of ring) {
-        if (i === 0) A.show(b, sa);
-        A.stretch(b, sa, sb, { y1: F + (0.012 - F) * f }, 'io');
-      }
-      for (const b of inner) {
-        if (i === 0) A.show(b, sa);
-        A.stretch(b, sa, sb, { y1: F + (FILL - F) * f }, 'io');
-      }
-    });
-    const tFilled = steps[2][1];
-    pitState.filledAt = tFilled;
+    pitState.filledAt = ringSteps[2][1]; // from here on machines drive around the building on level ground
 
-    // a plate compactor, pushed over the fill
-    const cmp = walker(A, { vest: 'vestOrange', helmet: 'helmetYellow', ground: () => inner[0].s.y1 });
+    // ---- the cells between the beams, region by region; each is filled in three layers -----------
+    const ix = [B.x0 + 0.4, B.x1 - 0.4, B.z0 + 0.4, B.z1 - 0.4];
+    const region = (rects) =>
+      rects.map(([x0, x1, z0, z1]) => {
+        const b = stretchBox(x0, F, z0, x1, F + 0.02, z1, innerMat, { cast: false });
+        b.visible = false;
+        b.userData.rect = [x0, x1, z0, z1];
+        g.add(b);
+        return b;
+      });
+    const R = {
+      e1: region([[5, ix[1], ix[2], -1.4]]), // the cell that is shown from close by
+      e2: region([[5, ix[1], -1.4, ix[3]]]),
+      c: region([[0, 5, ix[2], LIFT[2] - 0.1], [LIFT[1] + 0.1, 5, LIFT[2] - 0.1, ix[3]]]),
+      b: region([[-5, 0, ix[2], LIFT[2] - 0.1], [-5, LIFT[0] - 0.1, LIFT[2] - 0.1, ix[3]]]),
+      a: region([[ix[0], -5, ix[2], ix[3]]]),
+    };
+    const inner = Object.values(R).flat();
+    const LAYER = (FILL - F) / 3;
+    const lay = (boxes, k, ta, tb) => {
+      for (const b of boxes) {
+        if (k === 1) A.show(b, ta);
+        A.stretch(b, ta, tb, { y1: F + LAYER * k }, 'io');
+      }
+    };
+    const pulses = (boxes, ta) => {
+      for (let k = 1; k <= 3; k++) lay(boxes, k, ta + (k - 1) * 0.42, ta + (k - 1) * 0.42 + 0.3);
+    };
+    const levelAt = (x, z) => {
+      for (const b of inner) {
+        const [x0, x1, z0, z1] = b.userData.rect;
+        if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return b.visible ? b.s.y1 : F + 0.05;
+      }
+      return 0;
+    };
+    // inside the building the loader rides on the fill, and climbs over the beams
+    ld.ground = (x, z, t) => {
+      if (t < tCo || t > T.compact.end || x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) return 0;
+      return plan.inside(x, z) ? Y1 : Math.max(levelAt(x, z), Y1 - 0.45);
+    };
+
+    // the first cell, from close by: a heap from the bucket, a rake, the plate
+    const MX = D2[0] - 4.7;
+    const heaps = [dumps[2], dumps[3]].map((td, k) => {
+      const m = mound(1.5, 0.75, 1.25, M.soil, 31 + k);
+      m.position.set(MX, F + LAYER * k, LANE);
+      m.visible = false;
+      g.add(m);
+      A.show(m, td);
+      for (const ax of ['x', 'y', 'z']) A.tween(m.scale, ax, td, td + 0.6, 1, 'out', 0.05);
+      // raked flat: it spreads and sinks into the layer
+      A.tween(m.scale, 'y', td + 0.8, td + 1.8, 0.04, 'io');
+      A.tween(m.scale, 'x', td + 0.8, td + 1.8, 1.5, 'io');
+      A.tween(m.scale, 'z', td + 0.8, td + 1.8, 1.5, 'io');
+      A.hide(m, td + 1.8);
+      lay(R.e1, k + 1, td + 0.8, td + 1.8);
+      return m;
+    });
+    lay(R.e1, 3, dumps[3] + 2.5, dumps[3] + 3.0);
+    const raker = person({ vest: 'vest', helmet: 'helmet' });
+    raker.position.set(MX - 1.9, F, LANE + 1.0);
+    raker.rotation.y = Math.atan2(1.0, 1.9);
+    const rake = mesh(new BoxBatch().bar([0.3, 1.1, 0], [1.5, 0.06, 0], 0.035).add(1.5, 0.05, 0, 0.05, 0.1, 0.5).build(), M.wood);
+    raker.add(rake);
+    g.add(raker);
+    A.span(raker, tCo - 0.3, tW1);
+    A.each((t) => {
+      if (!raker.visible) return;
+      raker.position.y = R.e1[0].visible ? R.e1[0].s.y1 : F + 0.05;
+      const on = heaps.some((m) => m.visible && m.scale.y < 0.99 && t > dumps[2] + 0.8);
+      const w = on ? Math.sin(t * 7) : 0;
+      raker.pose({ armL: 0.75 + 0.12 * w, armR: 0.75 + 0.12 * w });
+      rake.position.x = 0.12 * w;
+    });
+
+    // a plate compactor, pushed over each layer
+    const cmp = walker(A, { vest: 'vestOrange', helmet: 'helmetYellow', ground: (x, z) => levelAt(x, z) });
     cmp.arms = { L: 0.75, R: 0.75 };
     const plate = new THREE.Group();
     const pb = new BoxBatch();
@@ -159,17 +222,52 @@ export default {
     plate.position.x = 1.05;
     cmp.g.add(plate);
     g.add(cmp.g);
-    const loop = [[-4.2, -5.6], [-1.0, -5.6], [-1.0, -4.4], [-4.2, -4.4], [-4.2, -3.2], [-1.0, -3.2], [-1.0, -2.0], [-4.2, -2.0]];
-    A.span(cmp.g, dumps[0] + 1.6, tFilled + 0.6);
-    cmp.place(0, loop[0][0], loop[0][1], 0);
-    cmp.drive(tCo - 0.5, tFilled + 0.4, loop, { ease: 'lin', tension: 0.1 });
-    A.each((t) => {
-      if (cmp.g.visible) plate.position.y = Math.abs(Math.sin(t * 48)) * 0.025;
+    A.show(cmp.g, tCo - 0.3);
+    cmp.place(0, 5.9, -6.0, 0);
+    cmp.drive(dumps[2] + 1.8, dumps[2] + 3.1, [[5.9, -6.0], [8.9, -6.0]], { ease: 'io' });
+    cmp.spin(dumps[2] + 3.1, dumps[2] + 3.3, 8.9, -6.0, 0, -180);
+    cmp.drive(dumps[3] + 1.8, dumps[3] + 3.0, [[8.9, -6.0], [6.0, -6.0]], { ease: 'io' });
+    const working = [[dumps[2] + 1.8, dumps[2] + 3.1], [dumps[3] + 1.8, dumps[3] + 3.0]];
+    label('מהדק', () => cmp.g.position.clone().add(new THREE.Vector3(0.6, 1.5, 0)), dumps[2] + 1.9, dumps[2] + 3.4);
+
+    // ---- and on, in jumps: the loader goes deeper each time, over the cells it has filled -------
+    const jumps = [
+      { from: [15.5, LANE], to: [7.4, LANE], fill: [R.c], also: [R.e2], plate: [[1.2, -0.9], [4.0, -0.9]] },
+      { from: [10.5, LANE], to: [2.4, LANE], fill: [R.b], also: [], plate: [[-4.0, -0.9], [-1.2, -0.9]] },
+      { from: [5.5, LANE], to: [-2.6, LANE], fill: [R.a], also: [], plate: [[-9.0, 4.0], [-6.2, 4.0]] },
+    ];
+    const JUMP = 2.8;
+    jumps.forEach((j, k) => {
+      const ts = tW1 + k * JUMP;
+      if (k > 0) {
+        ld.place(ts - 0.01, j.from[0], j.from[1], 180);
+        A.tween(ld.state, 'load', ts - 0.06, ts - 0.01, 1, 'lin');
+        A.tween(ld.state, 'tilt', ts - 0.06, ts - 0.01, 0.5, 'lin');
+      }
+      ld.drive(ts, ts + 1.3, [j.from, j.to], { ease: 'out' });
+      A.tween(ld.state, 'tilt', ts + 1.3, ts + 1.55, -0.75);
+      A.tween(ld.state, 'load', ts + 1.32, ts + 1.6, 0, 'lin');
+      for (const r of j.also) pulses(r, ts + 0.2);
+      for (const r of j.fill) pulses(r, ts + 1.45);
+      ld.drive(ts + 1.75, ts + JUMP - 0.1, [j.to, [j.to[0] + 4.5, LANE]], { reverse: true, ease: 'in' });
+      cmp.place(ts + 1.9, j.plate[0][0], j.plate[0][1], 0);
+      cmp.drive(ts + 2.0, ts + JUMP - 0.05, j.plate, { ease: 'lin' });
+      working.push([ts + 2.0, ts + JUMP]);
     });
-    label('מהדק', () => cmp.g.position.clone().add(new THREE.Vector3(0.6, 1.5, 0)), tCo + 1.0, tCo + 4.6);
+    const tFilled = tW1 + jumps.length * JUMP - 0.3;
+    A.each((t) => {
+      if (!cmp.g.visible) return;
+      const on = working.some(([wa, wb]) => t >= wa && t <= wb);
+      plate.position.y = on ? Math.abs(Math.sin(t * 48)) * 0.025 : 0;
+    });
+    A.hide(cmp.g, T.pipes.t0 - 0.3);
+    A.hide(ld.g, T.pipes.t0 - 0.3);
+    A.hide(heap, T.pipes.t0 - 0.3);
+    A.tween(ld.state, 'lift', T.pipes.t0 - 0.2, T.pipes.t0 - 0.1, 0, 'lin');
+    A.tween(ld.state, 'tilt', T.pipes.t0 - 0.2, T.pipes.t0 - 0.1, 0.1, 'lin');
+    world.gate.close(T.pipes.t0 - 1.4);
 
     // ---- sewage pipes ----------------------------------------------------------------------------
-    const tPi = T.pipes.t0;
     const pvc = new THREE.MeshStandardMaterial({ color: 0xd2692c, roughness: 0.55 });
     const PY = FILL + 0.05;
     const pipes = [];
@@ -476,10 +574,17 @@ export default {
     // ---- the camera -------------------------------------------------------------------------------------
     cam.cut(t0 - 0.8, { az: 36, el: 25, d: 66, at: [7, 0, -1], fov: 30 });
     cam.to(t0 + 1.5, t0 + 6.5, { az: 26, el: 28, d: 52, at: [8, 0, -2] });
-    cam.cut(tCo - 0.3, { az: 26, el: 24, d: 15, at: [-2.6, -0.3, -3.8], fov: 30 });
-    cam.to(tCo, tCo + 4.6, { az: 14, el: 26, d: 14, at: [-2.6, -0.2, -3.8] }, 'lin');
-    cam.cut(tCo + 5.0, { az: -14, el: 36, d: 62, at: [0, -0.5, 0], fov: 30 });
-    cam.to(tCo + 5.1, T.compact.end - 0.2, { az: -8, el: 38, d: 58, at: [0, -0.5, 0] }, 'lin');
+    cam.to(t0 + 6.7, T.fill.end - 0.6, { az: 18, el: 31, d: 44, at: [9, 0, -3] }, 'lin');
+    // the first cell from close by: the bucket tips over the beam, the heap is raked, the plate goes over it
+    cam.cut(tCo - 0.3, { az: 118, el: 44, d: 23, at: [9.4, -0.4, -3.8], fov: 30 });
+    cam.to(tCo, tCo + 6.4, { az: 132, el: 50, d: 17, at: [8.2, -0.8, -4.0] }, 'lin');
+    cam.cut(tW1, { az: 26, el: 36, d: 44, at: [6, -0.5, -2.5], fov: 30 });
+    cam.to(tW1 + 0.1, tW1 + 2.6, { az: 22, el: 37, d: 42, at: [5, -0.5, -2.5] }, 'lin');
+    cam.cut(tW1 + 2.8, { az: 12, el: 38, d: 42, at: [1.5, -0.5, -2.5], fov: 30 });
+    cam.to(tW1 + 2.9, tW1 + 5.4, { az: 8, el: 39, d: 40, at: [0.5, -0.5, -2.5] }, 'lin');
+    cam.cut(tW1 + 5.6, { az: -4, el: 38, d: 42, at: [-3, -0.5, -2.5], fov: 30 });
+    cam.to(tW1 + 5.7, T.compact.end - 0.6, { az: -8, el: 40, d: 40, at: [-4, -0.5, -2.5] }, 'lin');
+    cam.cut(tPi - 0.3, { az: -6, el: 44, d: 48, at: [0, -0.3, 1.0], fov: 30 });
     cam.to(tPi, tPi + 2.2, { az: -4, el: 46, d: 44, at: [0, -0.3, 1.6] });
     cam.to(tPi + 2.4, T.pipes.end - 0.6, { az: 4, el: 44, d: 42, at: [0, -0.3, 2.4] }, 'lin');
     cam.cut(tE - 0.3, { az: -34, el: 24, d: 11, at: [-9.0, 0.3, 6.8], fov: 30 });
