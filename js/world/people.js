@@ -83,3 +83,54 @@ export function stake(h = 0.6) {
   g.add(mesh(new BoxBatch().add(0, h - 0.02, 0, 0.055, 0.1, 0.055).build(), M.red));
   return g;
 }
+
+
+/**
+ * Water from a hose: a fan of thin jets that arc down to the floor, with drops running
+ * along them. The nozzle is at the group's origin and points along local +x; `drop` is how
+ * far below the nozzle the water lands. Call `update(t)` on every frame it is seen.
+ */
+export function waterSpray(A, { drop = 1.05, reach = 2.4, jets = 9 } = {}) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xd4ecff, transparent: true, opacity: 0.8, depthWrite: false });
+  const curves = [];
+  for (let i = 0; i < jets; i++) {
+    const u = jets === 1 ? 0 : i / (jets - 1) - 0.5;
+    const yaw = u * 0.5;
+    const r = reach * (0.82 + 0.18 * Math.cos(i * 2.1));
+    const up = 0.16 + 0.1 * Math.sin(i * 1.7);
+    const end = new THREE.Vector3(Math.cos(yaw) * r, -drop, Math.sin(yaw) * r);
+    const mid = new THREE.Vector3(Math.cos(yaw) * r * 0.55, up + 0.25, Math.sin(yaw) * r * 0.55);
+    const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), mid, end);
+    curves.push(c);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.011, 5), mat));
+  }
+  const N = jets * 5;
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 6, 5), new THREE.MeshBasicMaterial({ color: 0xf2faff }), N);
+  drops.frustumCulled = false;
+  g.add(drops);
+  // where the water lands, the floor is wet
+  const wet = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x33434d, transparent: true, opacity: 0.28, depthWrite: false }));
+  wet.rotation.x = -Math.PI / 2;
+  wet.scale.set(reach * 0.32, reach * 0.5, 1);
+  wet.position.set(reach * 0.92, -drop + 0.012, 0);
+  g.add(wet);
+  const m4 = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  g.update = (t) => {
+    for (let i = 0; i < N; i++) {
+      const c = curves[i % jets];
+      const s = (t * 1.5 + i * 0.137) % 1;
+      c.getPoint(s, v);
+      m4.makeTranslation(v.x, v.y, v.z);
+      drops.setMatrixAt(i, m4);
+    }
+    drops.instanceMatrix.needsUpdate = true;
+  };
+  A.each((t) => {
+    let vis = g.visible;
+    for (let p = g.parent; p && vis; p = p.parent) vis = p.visible;
+    if (vis) g.update(t);
+  });
+  return g;
+}

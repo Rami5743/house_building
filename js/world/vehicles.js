@@ -392,17 +392,26 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
   const { g, wheels, M, r } = truckBase({ paint });
   const HOPPER = 4.7;
   const body = new BoxBatch();
-  body.span(-5.0, 1.0, -1.15, 2.0, 1.3, 1.15); // the deck
-  body.span(-5.15, 0.45, -0.75, -4.25, 0.5, 0.75); // hopper floor
-  body.span(-5.15, 0.5, 0.7, -4.25, 0.95, 0.75);
-  body.span(-5.15, 0.5, -0.75, -4.25, 0.95, -0.7);
-  body.span(-5.15, 0.5, -0.75, -5.1, 0.95, 0.75);
-  body.span(-4.3, 0.5, -0.75, -4.25, 1.0, 0.75);
+  body.span(-4.2, 1.0, -1.15, 2.0, 1.3, 1.15); // the deck stops short of the hopper
   g.add(body.mesh(M.greyDark));
+  // the hopper at the back, open from above: a mixer's chute pours into it
+  const hop = new BoxBatch();
+  hop.span(-5.3, 0.42, -0.9, -4.2, 0.48, 0.9);
+  hop.span(-5.3, 0.48, 0.84, -4.2, 0.98, 0.9);
+  hop.span(-5.3, 0.48, -0.9, -4.2, 0.98, -0.84);
+  hop.span(-5.3, 0.48, -0.9, -5.24, 0.98, 0.9);
+  hop.span(-4.26, 0.48, -0.9, -4.2, 1.0, 0.9);
+  g.add(hop.mesh(M.grey));
+  const rim = new BoxBatch();
+  rim.span(-5.34, 0.96, 0.82, -4.2, 1.02, 0.94);
+  rim.span(-5.34, 0.96, -0.94, -4.2, 1.02, -0.82);
+  rim.span(-5.34, 0.96, -0.94, -5.22, 1.02, 0.94);
+  g.add(rim.mesh(M[paint]));
   const sides = new BoxBatch();
   for (const s of [1, -1]) sides.span(-3.9, 1.3, s * 0.95, 0.6, 1.62, s * 1.2);
   g.add(sides.mesh(M[paint]));
-  const mud = mesh(new BoxBatch().span(-5.1, 0.5, -0.7, -4.3, 0.82, 0.7).build(), M.concreteWet);
+  const mud = mesh(new BoxBatch().span(-5.24, 0, -0.84, -4.26, 0.4, 0.84).build(), M.concreteWet);
+  mud.position.y = 0.48;
   g.add(mud);
 
   // outriggers: a beam slides out sideways, a jack goes down to a pad
@@ -423,8 +432,8 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
 
   // the boom
   const L = [7.4, 7.0, 6.8, 6.5, 6.2];
-  const TH = [0.36, 0.33, 0.3, 0.27, 0.24];
-  const OFF = [-0.42, 0.42, -0.42, 0.42]; // each hinge sits beside the axis of its section, so the boom folds flat
+  const TH = [0.34, 0.3, 0.27, 0.24, 0.21];
+  const OFF = [-0.5, 0.5, -0.5, 0.5]; // each hinge sits beside the axis of its section, so the boom folds flat
   const FOLD = [-Math.PI, Math.PI, -Math.PI, Math.PI];
   const TX = 1.6;
   const PY = 3.5; // height of the first hinge
@@ -453,7 +462,7 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
   g.add(hose, stream);
 
   const m = vehicle(A, g, wheels, r, { ground });
-  m.state = { legs: 0, flow: 0, drop: 0.6 };
+  m.state = { legs: 0, flow: 0, drop: 0.6, hopper: 0 }; // hopper: 0..1 concrete in the hopper
   m.boom = { on: 0, target: new THREE.Vector3(), tip: new THREE.Vector3() };
   m.HOPPER = HOPPER;
   m.REACH = L.reduce((a, b) => a + b, 0);
@@ -532,12 +541,13 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
       sol = solve(cx, cy);
     }
     const u = m.boom.on;
-    const a1 = sol[0] * sm(u, 0, 0.4);
-    const stages = [[0.22, 0.62], [0.42, 0.8], [0.58, 0.92], [0.7, 1]];
+    // the folded pack rises, turns towards the work, and then opens one joint after the other
+    const a1 = sol[0] * sm(u, 0, 0.24);
+    const stages = [[0.3, 0.56], [0.48, 0.72], [0.64, 0.88], [0.8, 1]];
     for (let i = 0; i < 4; i++) rel[i] = FOLD[i] + (sol[i + 1] - FOLD[i]) * sm(u, stages[i][0], stages[i][1]);
     let dy = yaw - REST;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    yaw = REST + dy * sm(u, 0.25, 0.7);
+    yaw = REST + dy * sm(u, 0.14, 0.42);
     turret.rotation.y = yaw;
     secs[0].rotation.z = a1;
     for (let i = 0; i < 4; i++) secs[i + 1].rotation.z = rel[i];
@@ -551,7 +561,8 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
     stream.visible = on;
     stream.position.set(lx, ly - HOSE - m.state.drop / 2, lz);
     stream.scale.set(flow, m.state.drop, flow);
-    mud.visible = flow > 0.03;
+    mud.visible = flow > 0.03 || m.state.hopper > 0.03;
+    mud.scale.y = flow > 0.03 ? 1 : Math.max(0.05, m.state.hopper);
     m.boom.tip.set(lx, ly - HOSE, lz);
     g.localToWorld(m.boom.tip);
   });

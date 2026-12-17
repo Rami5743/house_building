@@ -8,13 +8,13 @@ import { own } from '../world/mats.js';
 import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE } from '../world/spec.js';
 import { foundationPlan } from '../world/foundation.js';
 import { concretePump, mixerTruck } from '../world/vehicles.js';
-import { person } from '../world/people.js';
+import { person, waterSpray } from '../world/people.js';
 
 const beats = [
   ['start', 'הכלונסאות עומדים באדמה. עכשיו צריך לחבר אותם זה לזה, ואל הבניין.'],
   ['plan', 'על כל כלונס ייבנה *ראש כלונס*, גוש בטון רחב. ביניהם יעברו *קורות יסוד*.', { hold: 1 }],
   ['trim', 'קודם מסתתים את ראש כל כלונס: שוברים אותו, עד שמגיעים לבטון חזק ונקי.', { hold: 3 }],
-  ['pump', '*משאבת בטון* נעמדת בחצר, ופותחת זרוע ארוכה מעל הבור.', { hold: 2.5 }],
+  ['pump', '*משאבת בטון* נעמדת בחצר, ופותחת זרוע ארוכה מעל הבור.', { hold: 5.5 }],
   ['lean', 'דרכה יוצקים שכבה דקה של *בטון רזה*, בטון חלש וזול. זה משטח ישר ונקי לעבודה.', { hold: 2.5 }],
   ['form', 'עכשיו בונים *טפסנות*: תבניות מלוחות עץ, שלתוכן ייצקו את הבטון.', { hold: 2.5 }],
   ['rebar', 'בתוך התבניות קושרים כלובי פלדה, ומחברים אותם לקוצים של הכלונסאות.', { hold: 1.5 }],
@@ -178,11 +178,11 @@ export default {
     world.pump = pump;
     const PUMP = [18.8, -3];
     const inPath = [[60, 18.6], [30, 18.5], [22.5, 17.2], [19.5, 13.5], [18.8, 7], PUMP];
-    A.show(pump.g, tPu - 4.2);
+    A.show(pump.g, tPu - 3.0);
     pump.place(0, 60, 18.6, 180);
-    pump.drive(tPu - 4.2, tPu + 0.5, inPath, { ease: 'io' });
-    A.tween(pump.state, 'legs', tPu + 0.6, tPu + 1.7, 1, 'io', 0);
-    label('משאבת בטון', () => pump.g.position.clone().add(new THREE.Vector3(0, 4.9, 0)), tPu + 0.3, tPu + 3.6);
+    pump.drive(tPu - 3.0, tPu + 1.4, inPath, { ease: 'io' });
+    A.tween(pump.state, 'legs', tPu + 1.5, tPu + 2.5, 1, 'io', 0);
+    label('משאבת בטון', () => pump.g.position.clone().add(new THREE.Vector3(0, 4.9, 0)), tPu + 0.6, tPu + 4.2);
     const tgt = pump.boom.target;
     const boom = (t0, t1, to) => A.tween(pump.boom, 'on', t0, t1, to);
 
@@ -197,7 +197,7 @@ export default {
     const tL0 = tL + 0.6;
     const tL1 = T.lean.end - 1.2;
     const leanAt = (v, out) => out.set(SA.x0 + (SA.x1 - SA.x0) * v + 0.2, Y0 + 0.5, 6.6 * Math.sin(v * Math.PI * 9));
-    boom(tPu + 1.5, tPu + 5.6, 1);
+    boom(tPu + 2.4, T.pump.end - 0.3, 1);
     A.tween(lp, 'v', tL0, tL1, 1, 'lin', 0);
     A.show(lean, tL0);
     A.stretch(lean, tL0, tL1, { x1: SA.x1 }, 'lin');
@@ -477,6 +477,7 @@ export default {
       mx.drive(a + 2.3, a + 5.4, [[9, 18.5], [13.5, 17.9], [17.3, 15.6], [18.7, 12], stand], { reverse: true });
       A.tween(mx.state, 'chute', a + 5.4, a + 6.0, 1);
       A.tween(mx.state, 'pour', a + 6.0, a + 6.3, 1);
+      if (i === 0) A.tween(pump.state, 'hopper', a + 6.2, a + 7.6, 1, 'lin', 0);
       A.tween(mx.state, 'pour', b - 0.9, b - 0.6, 0);
       A.tween(mx.state, 'chute', b - 0.6, b, 0);
       mx.drive(b, b + 3.4, [stand, [18.6, 11.5], [17.4, 14.6], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
@@ -524,10 +525,8 @@ export default {
     const sprayer = person({ vest: 'vestOrange', helmet: 'helmet' });
     sprayer.position.set(1.6, Y1, 0);
     sprayer.pose({ armL: 1.0, armR: 1.0 });
-    const water = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }));
-    water.geometry.translate(0, -1.2, 0);
+    const water = waterSpray(A);
     water.position.set(0.5, 1.05, 0);
-    water.rotation.z = Math.PI / 2 - 0.42; // the spray leaves the hand forwards and falls
     const hoseLine = mesh(new BoxBatch().bar([0.45, 1.05, 0], [0.1, 0.95, 0.3], 0.035).bar([0.1, 0.95, 0.3], [-0.5, 0.02, 0.2], 0.035).bar([-0.5, 0.02, 0.2], [-6, 0.02, 0.15], 0.035).build(), M.green);
     sprayer.add(water, hoseLine);
     g.add(sprayer);
@@ -572,8 +571,11 @@ export default {
     cam.to(tPl, tPl + 2.4, { az: -4, el: 52, d: 62, at: [0, -1, 0.5] });
     cam.cut(tT - 0.4, { az: 26, el: 20, d: 7.5, at: [px + 0.2, F + 0.55, pz], fov: 30 });
     cam.to(tT, T.trim.end - 0.6, { az: 10, el: 30, d: 6.2, at: [px + 0.1, F + 0.4, pz] }, 'lin');
-    cam.cut(tPu - 0.3, { az: 4, el: 17, d: 40, at: [16.5, 2.5, -2], fov: 30 });
-    cam.to(tPu + 1.6, tPu + 6.2, { az: 22, el: 19, d: 86, at: [6, 6, -2] });
+    // the pump from the side: it comes in with its boom folded, lifts it and opens it
+    cam.cut(tPu - 0.3, { az: -64, el: 9, d: 30, at: [18.6, 2.8, 1], fov: 30 });
+    cam.to(tPu, tPu + 2.2, { az: -70, el: 9, d: 28, at: [18.6, 2.8, -2.5] });
+    cam.to(tPu + 2.6, tPu + 5.2, { az: -44, el: 12, d: 58, at: [8, 7, -3] });
+    cam.to(T.pump.end - 2.4, T.pump.end - 0.4, { az: 22, el: 19, d: 86, at: [6, 6, -2] });
     cam.to(tL, tL + 3, { az: 22, el: 30, d: 80, at: [3, 2, 0] });
     cam.to(tL + 3.2, T.lean.end, { az: 12, el: 34, d: 76, at: [2, 1, 0] }, 'lin');
     cam.to(tF, tF + 2.4, { az: -14, el: 30, d: 54, at: [0, -1, 0] });
@@ -582,8 +584,12 @@ export default {
     cam.to(tR + 3.2, T.rebar.end - 1, { az: 30, el: 30, d: 13, at: [-5, -0.7, 0] });
     cam.to(tSt, tSt + 2.2, { az: 24, el: 30, d: 26, at: [3, 0, 1] });
     cam.to(tSt + 2.6, T.starters.end - 0.8, { az: 6, el: 31, d: 26, at: [0, 0, 2.5] });
-    cam.cut(tPo - 0.3, { az: 40, el: 18, d: 86, at: [8, 5, 0], fov: 30 });
-    cam.to(tPo + 3, T.pour.end - 0.6, { az: 24, el: 30, d: 78, at: [3, 3, 0] });
+    // a mixer backs up to the pump's hopper and pours into it
+    cam.cut(tPo - 0.3, { az: -74, el: 16, d: 20, at: [18.8, 1.6, 5.0], fov: 30 });
+    cam.to(tPo, tPo + 2.4, { az: -84, el: 30, d: 10.5, at: [18.8, 1.1, 2.3] });
+    cam.to(tPo + 2.6, tPo + 5.0, { az: -74, el: 38, d: 9, at: [18.8, 1.0, 2.2] }, 'lin');
+    cam.cut(tPo + 5.4, { az: 40, el: 18, d: 86, at: [8, 5, 0], fov: 30 });
+    cam.to(tPo + 5.6, T.pour.end - 0.6, { az: 24, el: 30, d: 78, at: [3, 3, 0] });
     cam.cut(tV - 0.3, { az: 26, el: 20, d: 12, at: [VX, 0.7, VZ - 0.5], fov: 30 });
     cam.to(tV, tV + 5, { az: 14, el: 23, d: 10.5, at: [VX, 0.7, VZ - 0.5] }, 'lin');
     cam.cut(tV + 5.4, { az: -8, el: 38, d: 70, at: [1, 0, 0], fov: 30 });

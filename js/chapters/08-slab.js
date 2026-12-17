@@ -7,7 +7,7 @@ import { BoxBatch, mesh, cyl } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { B } from '../world/spec.js';
 import { CLEAR, slabDeck, slabEdges, slabMesh, slabConcrete, stairConcrete, stairForms, stairRebar } from '../world/structure.js';
-import { person } from '../world/people.js';
+import { person, waterSpray } from '../world/people.js';
 
 const beats = [
   ['deck', 'את התקרה יוצקים על *במה* זמנית: תמיכות ברזל, עליהן קורות עץ, ומעליהן לוחות.', { hold: 4 }],
@@ -321,10 +321,8 @@ export default {
     const sprayer = person({ vest: 'vestOrange', helmet: 'helmet' });
     sprayer.position.set(-1.5, TOP, -3.2);
     sprayer.pose({ armL: 1.0, armR: 1.0 });
-    const water = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }));
-    water.geometry.translate(0, -1.2, 0);
+    const water = waterSpray(A);
     water.position.set(0.5, 1.05, 0);
-    water.rotation.z = Math.PI / 2 - 0.42;
     const hoseLine = mesh(new BoxBatch().bar([0.45, 1.05, 0], [0.1, 0.95, 0.3], 0.035).bar([0.1, 0.95, 0.3], [-0.5, 0.02, 0.2], 0.035).bar([-0.5, 0.02, 0.2], [-5, 0.02, 0.15], 0.035).build(), M.green);
     sprayer.add(water, hoseLine);
     sprayer.visible = false;
