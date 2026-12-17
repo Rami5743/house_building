@@ -23,7 +23,7 @@ const beats = [
   ['vib', 'פועל מכניס לבטון *מרטט*: מוט רועד, שמוציא ממנו את בועות האוויר.', { hold: 3.5 }],
   ['cure', 'בימים הראשונים מרטיבים את הבטון, כדי שלא יתייבש מהר וייסדק. זו ה*אשפרה*.', { hold: 1 }],
   ['strip', 'אחרי כמה ימים מפרקים את התבניות. רשת של בטון מחברת עכשיו את כל הכלונסאות.', { hold: 2 }],
-  ['seal', 'לסיום מורחים על הבטון *זפת* שחורה, שלא נותנת למים שבאדמה להיכנס אליו.', { hold: 2.5 }],
+  ['seal', 'לסיום מורחים על הבטון *זפת* שחורה, שלא נותנת למים שבאדמה להיכנס אליו.', { hold: 5 }],
 ];
 
 const BANDS = 8;
@@ -726,12 +726,68 @@ export default {
 
     // ---- stripping the forms ------------------------------------------------------------------------
     const tX = T.strip.t0;
-    A.stagger(BANDS, tX + 0.6, tX + 5.2, (i, a, b) => A.lift(forms[BANDS - 1 - i], a, a + Math.min(1.0, b - a), 2.6), 0.55);
+    A.stagger(BANDS, tX + 0.6, tX + 5.2, (i, a, b) => A.shrink(forms[BANDS - 1 - i], a, a + Math.min(1.0, b - a), 'y'), 0.55);
 
-    // ---- waterproofing --------------------------------------------------------------------------------
+    // ---- waterproofing: bitumen from buckets, spread with a roller on a long pole -------------------
     const tW = T.seal.t0;
-    A.stagger(BANDS, tW + 0.6, T.seal.end - 2.2, (i, a, b) => A.grow(coats[i], a, b, 'y'), 0.4);
-    label('זפת', new THREE.Vector3(-9.8, Y1 + 0.5, -6.8), tW + 3, T.seal.end);
+    const tCutW = tW + 5.4; // the close view ends
+    A.stagger(BANDS, tCutW + 0.3, T.seal.end - 1.6, (i, a, b) => A.grow(coats[i], a, b, 'y'), 0.4);
+    label('זפת', new THREE.Vector3(-9.8, Y1 + 0.5, -6.8), tCutW + 1.5, T.seal.end);
+    {
+      // the outer face of the south beam, between two caps, painted from west to east
+      const [XA, XB, ZF] = [-9.25, -5.55, 6.8 + FOUND.beam / 2];
+      const strip = stretchBox(XA, Y0, ZF, XA, Y1 - 0.005, ZF + 0.016, M.bitumen, { cast: false });
+      g.add(strip);
+      const tA = tW + 0.5;
+      const tB = tW + 4.9;
+      A.span(strip, tA, T.seal.end);
+      A.stretch(strip, tA, tB, { x1: XB }, 'lin');
+      const painter = walker(A, { vest: 'vestOrange', helmet: 'helmetYellow', ground: () => Y0 });
+      g.add(painter.g);
+      A.span(painter.g, tW - 0.3, tCutW);
+      painter.place(0, XA - 0.3, ZF + 0.8, 0);
+      painter.drive(tA, tB, [[XA - 0.3, ZF + 0.8], [XB - 0.35, ZF + 0.8]], { ease: 'lin' });
+      painter.arms = { L: 1.1, R: 0.8 };
+      // the roller: a pole from his hands to the wall, with a sleeve at its end
+      const pole = cyl(0.017, 1, M.wood, { seg: 6, cast: false });
+      const sleeve = cyl(0.045, 0.24, M.black, { seg: 10 });
+      g.add(pole, sleeve);
+      A.span(pole, tW - 0.3, tCutW);
+      A.span(sleeve, tW - 0.3, tCutW);
+      const hand = new THREE.Vector3();
+      const tip = new THREE.Vector3();
+      const up = new THREE.Vector3(0, 1, 0);
+      A.each((t) => {
+        if (!pole.visible) return;
+        const px = painter.g.position.x;
+        const on = t > tA && t < tB;
+        hand.set(px + 0.2, Y0 + 1.15, ZF + 0.56);
+        tip.set(px + 0.42, Y0 + 0.8 + (on ? 0.62 * Math.sin((t - tA) * 5.2) : 0.3), ZF + 0.06);
+        pole.position.copy(hand).add(tip).multiplyScalar(0.5);
+        pole.scale.y = hand.distanceTo(tip);
+        pole.quaternion.setFromUnitVectors(up, tip.clone().sub(hand).normalize());
+        sleeve.position.copy(tip);
+      });
+      // the bitumen comes in buckets and in a drum; a second worker fills the tray
+      const cans = new THREE.Group();
+      cans.add(cyl(0.29, 0.88, M.blue, { seg: 16, pos: [-4.95, Y0 + 0.44, 7.78] }));
+      cans.add(cyl(0.3, 0.03, M.black, { seg: 16, pos: [-4.95, Y0 + 0.885, 7.78] }));
+      for (const [x, z] of [[-4.3, 7.5], [-3.95, 7.62], [-4.15, 7.22]]) {
+        cans.add(cyl(0.15, 0.32, M.greyDark, { seg: 12, r2: 0.17, pos: [x, Y0 + 0.16, z] }));
+        cans.add(cyl(0.155, 0.02, M.bitumen, { seg: 12, pos: [x, Y0 + 0.315, z] }));
+      }
+      cans.add(mesh(new BoxBatch().add(-5.35, Y0 + 0.04, 7.7, 0.36, 0.08, 0.5).build(), M.greyDark));
+      cans.add(mesh(new BoxBatch().add(-5.35, Y0 + 0.085, 7.7, 0.3, 0.01, 0.44).build(), M.bitumen, { cast: false }));
+      g.add(cans);
+      A.span(cans, tW - 0.3, T.seal.end + 0.6);
+      const helper = person({ vest: 'vest', helmet: 'helmet' });
+      helper.position.set(-3.55, Y0, 7.55);
+      helper.rotation.y = Math.PI;
+      g.add(helper);
+      A.span(helper, tW - 0.3, T.seal.end + 0.6);
+      A.each((t) => helper.visible && helper.pose({ armL: 0.7, armR: 0.8 + 0.25 * Math.sin(t * 3.1) }));
+      label('זפת', new THREE.Vector3(XA + 1.0, Y0 + 0.9, ZF + 0.02), tW + 1.6, tCutW - 0.2);
+    }
 
     // ---- the crew ---------------------------------------------------------------------------------------
     const spots = [[-7.5, -4.3, 0.3], [-2.4, -3.6, 2.2], [2.6, -4.1, 4.0], [7.5, 4.4, 1.2], [-7.4, 4.5, 5.1], [2.5, 1.1, 3.0], [7.4, -4.2, 0.9]];
@@ -791,7 +847,10 @@ export default {
     cam.cut(tC - 0.3, { az: 30, el: 22, d: 12, at: [2.6, 0.8, 0], fov: 30 });
     cam.to(tC, T.cure.end - 0.3, { az: 16, el: 25, d: 17, at: [2.6, 0.6, 0] }, 'lin');
     cam.to(tX - 0.1, tX + 2.2, { az: -18, el: 32, d: 56, at: [0, -0.5, 0] });
-    cam.to(tX + 2.4, T.strip.end, { az: -2, el: 32, d: 54, at: [0, -0.5, 0] }, 'lin');
-    cam.to(tW, T.seal.end - 0.3, { az: 26, el: 28, d: 50, at: [0, -0.5, 0] });
+    cam.to(tX + 2.4, T.strip.end - 0.6, { az: -2, el: 32, d: 54, at: [0, -0.5, 0] }, 'lin');
+    cam.cut(tW - 0.3, { az: -26, el: 38, d: 11.5, at: [-7.6, -0.7, 7.2], fov: 30 });
+    cam.to(tW, tW + 5.0, { az: -14, el: 36, d: 10.5, at: [-6.8, -0.7, 7.2] }, 'lin');
+    cam.cut(tW + 5.4, { az: 16, el: 30, d: 54, at: [0, -0.5, 0], fov: 30 });
+    cam.to(tW + 5.5, T.seal.end - 0.3, { az: 26, el: 28, d: 50, at: [0, -0.5, 0] }, 'lin');
   },
 };
