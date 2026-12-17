@@ -2,7 +2,7 @@
 // ramp is cut last, a roller compacts the floor and the piles are set out.
 
 import * as THREE from '../vendor/three.module.js';
-import { stretchBox, cyl } from '../world/geo.js';
+import { stretchBox, cyl, talus, mesh } from '../world/geo.js';
 import { smooth } from '../engine/anim.js';
 import { PIT, PILES } from '../world/spec.js';
 import { groundAt } from '../world/site.js';
@@ -240,6 +240,47 @@ export default {
     ex.drive(tDug + 1.6, tDug + 5.4, [[18.3, 0], [18.3, 6], [17.8, 11.5], [17.2, 14.3], [14.6, 17.6], [6, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(ex.g, tDug + 5.4);
 
+    // The face that the bucket leaves is not a clean wall: soil crumbles down from it. A heap of
+    // loose soil leans on the face of each lane and moves back with it, and the middle lane, which
+    // is dug last, has the same along its two sides wherever its neighbour is already gone.
+    const loose = own(M.soilDeep, { side: THREE.DoubleSide });
+    const clamp01 = (u) => Math.min(1, Math.max(0, u));
+    const faces = lanes.map((ln, i) => {
+      const m = mesh(talus(ln.z1 - ln.z0, depth, 1.5, 11 + i), loose, { cast: false });
+      m.position.set(ln.x0, -0.01, ln.z0);
+      m.visible = false;
+      g.add(m);
+      return m;
+    });
+    const sides = [];
+    for (let k = 0; k < 9; k++) {
+      for (const sgn of [-1, 1]) {
+        const m = mesh(talus(STEP, depth, 1.1, 40 + k * 2 + sgn), loose, { cast: false });
+        const x0 = top.x0 + k * STEP;
+        // the geometry runs along its z and falls towards its -x: turn it to run along x
+        m.rotation.y = sgn < 0 ? -Math.PI / 2 : Math.PI / 2;
+        m.position.set(sgn < 0 ? x0 + STEP : x0, -0.01, sgn < 0 ? lanes[1].z0 : lanes[1].z1);
+        m.visible = false;
+        g.add(m);
+        sides.push({ m, x0, near: sgn < 0 ? 0 : 2 });
+      }
+    }
+    A.each(() => {
+      faces.forEach((m, i) => {
+        const f = fronts[i].x;
+        const a = clamp01((f - top.x0 - 0.3) / 1.6); // it builds up with the first bite
+        const b = clamp01((top.x1 - f) / (STEP * 0.6)); // and is taken with the last one
+        m.visible = a > 0.01 && b > 0.01;
+        m.position.x = f;
+        m.scale.set(Math.max(0.01, a), Math.max(0.01, b), 1);
+      });
+      for (const { m, x0, near } of sides) {
+        const k = clamp01((fronts[near].x - x0) / STEP) * (1 - clamp01((fronts[1].x - x0) / STEP));
+        m.visible = k > 0.01;
+        m.scale.y = Math.max(0.01, k);
+      }
+    });
+
     // the soil goes, and the lime lines on it go with it
     const { lines, stakes } = world.lime;
     const base = lines.map((l) => ({ ...l.s }));
@@ -294,8 +335,11 @@ export default {
     const tO = Math.max(T.roller.t0 - 0.6, tDug + 4.6);
     A.show(rl.g, tO);
     rl.place(0, 46, 18.4, 180);
-    const xW = floor.x0 + 1.75; // the drum reaches the foot of the west slope
-    const xEnd = floor.x1 - 1.9;
+    // It turns back before its nose meets the slope, and its tyres stay on the floor at the other end.
+    const xW = floor.x0 + 2.5;
+    const xEnd = floor.x1 - 2.2;
+    // the firm strip runs a little ahead of the drum, so that it ends at the foot of the slope
+    const KF = (floor.x1 - floor.x0) / (floor.x1 - (xW - 1.55));
     const ROWS = 7;
     const rw = (floor.z1 - floor.z0) / ROWS;
     const rz = (j) => floor.z0 + (j + 0.5) * rw;
@@ -338,8 +382,8 @@ export default {
         const s = strips[j];
         let x0 = floor.x1;
         if (now >= b) x0 = floor.x0;
-        else if (now >= a) x0 = Math.max(floor.x0, Math.min(floor.x1, drum));
-        else if (pre !== null && now > pre) x0 = floor.x1 - (floor.x1 - (xEnd - 1.55)) * smooth(Math.min(1, (now - pre) / (a - pre)));
+        else if (now >= a) x0 = Math.max(floor.x0, Math.min(floor.x1, floor.x1 - (floor.x1 - drum) * KF));
+        else if (pre !== null && now > pre) x0 = floor.x1 - (floor.x1 - (xEnd - 1.55)) * KF * smooth(Math.min(1, (now - pre) / (a - pre)));
         s.s.x0 = x0;
         s.sync();
         s.visible = x0 < floor.x1 - 0.01;

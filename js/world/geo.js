@@ -233,6 +233,47 @@ export function mound(rx, h, rz, mat, seed = 1, opts = {}) {
 }
 
 /**
+ * Crumbled soil at the foot of a dug face: a geometry that runs along z from 0 to `len`. Its top
+ * edge is at y = 0, a little back from x = 0 and bitten in scallops (the width of a bucket); from
+ * there it falls, unevenly, to its toe on the floor at y = -h, about `run` further towards -x.
+ */
+export function talus(len, h, run, seed = 1) {
+  const r = rng(seed);
+  const nz = Math.max(4, Math.round(len / 0.3));
+  const rows = [0, 0, 0.18, 0.4, 0.62, 0.82, 1]; // the first row is the lip at x = 0
+  const ph = r() * 6.28;
+  const wob = Array.from({ length: nz + 1 }, () => [r(), r(), r()]);
+  const pos = [];
+  const uv = [];
+  for (let i = 0; i <= nz; i++) {
+    const z = (len * i) / nz;
+    const bite = 0.12 + 0.34 * Math.abs(Math.sin((z / 1.25) * Math.PI + ph)) + 0.1 * wob[i][0];
+    const reach = run * (0.75 + 0.5 * wob[i][1]);
+    rows.forEach((s, j) => {
+      const lip = j === 0;
+      const x = lip ? 0 : -bite - (reach - bite) * Math.pow(s, 0.85);
+      const lump = lip || j === 1 ? 0 : (r() - 0.35) * 0.16 * (0.4 + s);
+      const y = lip ? 0 : -0.02 - (h - 0.02) * Math.pow(s, 1.25) + lump;
+      pos.push(x, Math.max(-h, y), z);
+      uv.push(z, -x - y);
+    });
+  }
+  const idx = [];
+  const R = rows.length;
+  for (let i = 0; i < nz; i++) for (let j = 0; j < R - 1; j++) {
+    const a = i * R + j;
+    const b = (i + 1) * R + j;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
  * Replace the meshes under `root` by one mesh per material, with every
  * transform baked in. For scenery that never moves.
  */
