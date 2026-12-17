@@ -1,6 +1,6 @@
 # house_building
 
-An animated film, about 21 minutes long (15 chapters, all built), showing how a five-storey apartment
+An animated film, about 25 minutes long (15 chapters, all built), showing how a five-storey apartment
 building is built in Israel (cast-in-place concrete frame, block walls). It
 runs live in the browser with three.js and is served by GitHub Pages from the
 root of `main`. `PLAN.md` (Hebrew) is the plan of the film, chapter by chapter.
@@ -12,6 +12,9 @@ The owner's instructions for this project:
 - The building is concrete and blocks, the way buildings are built in Israel.
 - Captions: the simplest words that still say the whole thing. A professional
   term is explained the first time it appears. Do not thin out the content.
+- Nothing appears from nowhere. A material is seen arriving (a truck), then lifted by the
+  crane or carried by workers, and the start of the work is shown from close by with the
+  workers doing it. After that the film may run fast. The film may get longer for this.
 - Skills come from the `Rami5743/AI_TOOLS` repository (load it as its own
   `CLAUDE.md` says). The Hebrew rules there apply to every Hebrew text here.
 
@@ -39,6 +42,8 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
 - `js/world/site.js` — the lot: vegetation strips, the pit and the lanes of soil that fill it.
 - `js/world/mover.js`, `vehicles.js`, `machines.js`, `people.js`, `rebar.js` — things that
   move (a `Mover` drives along paths), trucks, earth-moving machines, people, reinforcement.
+- `js/world/logistics.js` — `truckDelivery` (a crane truck drives in and sets its load down in
+  the yard; open the gate around it) and `carry` (a walker carries a thing in his hands).
 - `js/world/cranes.js` — the tower crane (`state: { slew, trolley, hook }`, `aim(x, z)`), the mobile
   crane that erects it, and the concrete bucket.
 - `js/world/structure.js` — one storey of the frame with y = 0 at its floor: walls with their
@@ -105,6 +110,18 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   gives the ground height once the pit is dug). After chapter 4 starter bars
   stand at the foot of the ramp: only narrow machines pass.
 
+- The tower crane's `ride(obj, t0, t1, from, to, dy, sling)` hangs a load on the hook, with sling
+  legs when `sling = [halfX, halfZ, cornerHeight]` is given. A truck's load and the crane's load
+  are two objects swapped at the moment of the lift (each helper writes the position every frame).
+- `person.pose({ kneel, ground })` puts a worker on his knees. `people.js` also has `waterSpray`.
+- `geo.js` `talus()` is crumbled soil at a dug face (chapter 3).
+- The block walls and the scaffold are created in chapter 9 (`world.blocks`, `world.scaffold`) and
+  follow the frame up. `world.blocks.cut(k, t0, t1, h)` lowers the partitions of a storey for a
+  view of its floor. The solar heaters are placed in chapter 13, after the roof is sealed.
+- `A.stretch(box, t0, t1, to, ease)` has no "from": build the box in its starting extent.
+- A machine's nose and tail reach past its position: stop it so that its hull, not its centre,
+  ends at a wall, a slope or a fence. `node tools/audit.mjs` lists every such contact.
+
 ## Checking work
 
 ```bash
@@ -112,6 +129,7 @@ node tools/cues.mjs --list                      # captions: lengths, line fit, t
 node tools/shots.mjs --t 3,intro:goal+1 --out DIR   # frames at given moments (960x540)
 node tools/shots.mjs --chapter intro --every 4 --sheet --out DIR   # contact sheets
 node tools/cues.mjs --srt subtitles/house-building.he.srt   # the subtitle file, after captions change
+node tools/audit.mjs --chapter ID                  # movers that touch something (slow for the whole film)
 node tools/video.mjs --out DIR/film.mp4            # the whole film as a video file (about two hours)
 ```
 
