@@ -36,21 +36,26 @@ export default {
     scene.add(g);
     const { veg, vegWidth } = world.site;
     const zc = (i) => LOT.z0 + (i + 0.5) * vegWidth;
-    const gateIn = [[30, 18.4], [22, 17.6], [18.4, 15.6], [17.5, 12.2]];
+    // the line the dozer drives along a strip: its blade is wider than a strip, so beside
+    // a fence it keeps clear of it
+    const ZR = LOT.z1 - 2.3;
+    const zr = (i) => Math.max(-ZR, Math.min(ZR, zc(i)));
 
     // ---- the dozer strips the lot, strip by strip, from the front to the back ----------
     const doz = dozer(A);
     g.add(doz.g);
     world.dozer = doz;
-    const xE = YARD_X + BLADE + 0.15; // the dozer's centre when its blade is at the yard's edge
-    const xW = LOT.x0 + 0.5 + BLADE; // and when the blade reaches the west fence
+    const xE = YARD_X + BLADE + 0.65; // the dozer's centre at the head of a strip, its blade over the yard's edge
+    const PILE_X = LOT.x0 + 1.9; // the piles stand in a row along the west fence
+    const xW = PILE_X + 1.1 + BLADE; // the dozer stops when its blade is in the foot of the pile
     const order = Array.from({ length: VEG }, (_, k) => VEG - 1 - k);
     const tD = T.dozer;
     A.show(doz.g, tD.t0 - 0.2);
-    doz.place(0, 30, 18.4, 180);
+    doz.place(0, 30, 18.6, 180);
+    // straight in through the gate, then it turns on the spot to face the first strip
     world.gate.open(tD.t0 - 0.8);
-    doz.drive(tD.t0 - 0.2, tD.t0 + 3.2, [...gateIn, [xE + 1.5, zc(order[0]) + 0.6], [xE, zc(order[0])]], { ease: 'io' });
-    world.gate.close(tD.t0 + 3.4);
+    doz.drive(tD.t0 - 0.2, tD.t0 + 3.0, [[30, 18.6], [24, 18.5], [20.3, 17.7], [18.3, 15.9], [xE, 13.9], [xE, 12.2], [xE, zr(order[0])]], { ease: 'io' });
+    doz.spin(tD.t0 + 3.3, tD.t0 + 4.8, xE, zr(order[0]), 90, 180);
 
     const tP = T.push.t0 + 0.4;
     const first = { push: 4.6, back: 1.3 };
@@ -62,9 +67,9 @@ export default {
       const a = t;
       const b = t + d.push;
       const strip = veg[i];
-      doz.drive(a, b, [[xE, zc(i)], [xW, zc(i)]], { ease: k === 0 ? 'io' : 'lin' });
+      doz.drive(a, b, [[xE, zr(i)], [xW, zr(i)]], { ease: k === 0 ? 'io' : 'lin' });
       A.tween(doz.state, 'blade', a - 0.3, a + 0.1, 0.02);
-      A.tween(doz.state, 'heap', a, b, 1, 'lin', 0);
+      A.tween(doz.state, 'heap', a, a + d.push * 0.6, 1, 'lin', 0);
       A.set(doz.state, 'heap', b, 0);
       A.tween(doz.state, 'blade', b, b + 0.3, 0.55);
       // the cover is cut back by the blade; a bush goes when the blade reaches it
@@ -75,22 +80,33 @@ export default {
         strip.cover.visible = now < b;
         for (const bush of strip.bushes) bush.visible = now < a || (now < b && bush.position.x < edge);
       });
-      // what the blade carried is left as a pile by the fence
+      // the soil piles up against the fence as the blade pushes it there: the pile grows
+      // while the dozer closes in, and the dozer stops at its foot
       const pile = mound(1.5, 1.25, 1.5, M.soil, 40 + i);
-      pile.position.set(LOT.x0 + 1.9, 0, zc(i));
+      pile.position.set(PILE_X, 0, zr(i));
+      pile.visible = false;
       g.add(pile);
-      A.pop(pile, b - 0.05, 0.3);
+      const g0 = a + d.push * (k === 0 ? 0.72 : 0.55);
+      A.show(pile, g0);
+      A.each((now) => {
+        if (now < g0 || now > b) return;
+        const p = (now - g0) / (b - g0);
+        const q = p * p * (3 - 2 * p);
+        pile.scale.set(0.35 + 0.65 * q, 0.02 + 0.98 * q, 0.6 + 0.4 * q);
+      });
       piles[i] = pile;
       // back to the yard, to the head of the next strip
       if (k < VEG - 1) {
         const j = order[k + 1];
-        doz.drive(b + 0.1, b + 0.1 + d.back, [[xW, zc(i)], [0, (zc(i) + zc(j)) / 2], [xE, zc(j)]], { reverse: true });
+        doz.drive(b + 0.1, b + 0.1 + d.back, [[xW, zr(i)], [0, (zr(i) + zr(j)) / 2], [xE, zr(j)]], { reverse: true });
       }
       t = b + 0.1 + d.back + 0.1;
+      // the gate is closed behind the dozer once it has moved off
+      if (k === 0) world.gate.close(a + 2.0);
     });
     const tStripped = t;
     // the dozer waits at the back while the piles are loaded
-    doz.drive(tStripped, tStripped + 2.2, [[xW, zc(0)], [-6, zc(0) + 0.6], [9, -10.4]], { reverse: true });
+    doz.drive(tStripped, tStripped + 2.2, [[xW, zr(0)], [-6, zr(0) + 0.3], [9, -10.4]], { reverse: true });
     label('דחפור', () => doz.g.position.clone().setY(3.4), tD.t0 + 2.0, tD.end + 0.8);
     label('להב', () => doz.g.localToWorld(new THREE.Vector3(2.6, 1.5, 0)), tP + 0.6, tP + 3.6);
 
@@ -113,7 +129,7 @@ export default {
     const waitAt = [dumpAt[0] - 2.6, dumpAt[1]];
     const scoopX = LOT.x0 + 1.9 + 3.55; // facing west, the bucket in the pile
     const pairs = [[7, 6], [5, 4], [3, 2], [1, 0]];
-    const scoopZ = pairs.map(([p, q]) => (zc(p) + zc(q)) / 2);
+    const scoopZ = pairs.map(([p, q]) => (zr(p) + zr(q)) / 2);
     ld.drive(tL + 0.4, tL + 4.6, [[46, 18.4], [24, 18.2], [19.4, 16.2], [17.2, 12], [6, 10.4], [-4, 11.2], [scoopX + 1, scoopZ[0]], [scoopX, scoopZ[0]]], { ease: 'io' });
     world.gate.close(tL + 4.2);
     const cyc = 3.7;
@@ -239,8 +255,8 @@ export default {
     cam.to(T.what.t0, T.why.end - 0.4, { az: 12, el: 12, d: 30, at: [2, 0.6, 6] });
     cam.to(tD.t0 - 0.3, tD.t0 + 3.0, { az: 24, el: 16, d: 30, at: [16.5, 1.6, 10.5] });
     // ride along the first strip beside the dozer
-    cam.cut(tP - 0.3, { az: 170, el: 15, d: 20, at: [13.5, 1.3, zc(order[0])] });
-    cam.to(tP, tP + first.push, { az: 190, el: 16, d: 23, at: [-9, 1.3, zc(order[0])] });
+    cam.cut(tP - 0.3, { az: 170, el: 15, d: 20, at: [13.5, 1.3, zr(order[0])] });
+    cam.to(tP, tP + first.push, { az: 190, el: 16, d: 23, at: [-9, 1.3, zr(order[0])] });
     cam.cut(tP + first.push + 0.25, { az: 22, el: 42, d: 78, at: [1, 0, 0] });
     cam.to(tStripped - 2.5, tStripped + 1.5, { az: 34, el: 30, d: 86, at: [2, 1, 0] });
     cam.to(tL + 1.5, tL + 5.5, { az: -28, el: 22, d: 46, at: [-8, 1.5, 4] });

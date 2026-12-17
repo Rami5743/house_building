@@ -9,54 +9,105 @@ import { Mover, run } from './mover.js';
 import { wheel } from './vehicles.js';
 
 /**
- * A crawler track: a belt around two end wheels. Returns { g, turn(dist) }.
- * len is the distance between the end wheels' centres, h the belt height.
+ * A crawler track: steel shoes that run round a rear sprocket and a front idler.
+ * Returns { g, turn(dist) }. len is the distance between the two end wheels'
+ * centres, h the height of the whole loop, w its width.
  */
 function track(len, h, w, M) {
   const g = new THREE.Group();
-  const r = h / 2;
-  // the belt: a flat stadium
+  const cy = h / 2;
+  const R = h / 2 - 0.045; // the path of the shoes' plates
+  const P = 2 * len + 2 * Math.PI * R;
+  const n = Math.round(P / 0.2);
+  const pitch = P / n;
+  // one shoe: a plate with a rib across it (local y points out of the loop)
+  const shoeGeo = new BoxBatch().add(0, 0, 0, pitch * 0.93, 0.035, w).add(pitch * 0.28, 0.035, 0, 0.035, 0.045, w).build();
+  const shoes = new THREE.InstancedMesh(shoeGeo, M.steelDark, n);
+  shoes.castShadow = true;
+  shoes.receiveShadow = true;
+  shoes.frustumCulled = false;
+  g.add(shoes);
+  // the chain of links under the shoes
   const sh = new THREE.Shape();
-  sh.absarc(len / 2, r, r, -Math.PI / 2, Math.PI / 2, false);
-  sh.absarc(-len / 2, r, r, Math.PI / 2, (3 * Math.PI) / 2, false);
+  sh.absarc(len / 2, cy, R - 0.02, -Math.PI / 2, Math.PI / 2, false);
+  sh.absarc(-len / 2, cy, R - 0.02, Math.PI / 2, (3 * Math.PI) / 2, false);
   sh.closePath();
-  const belt = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false, curveSegments: 10 });
-  belt.translate(0, 0, -w / 2);
-  g.add(mesh(belt, M.rubber));
-  // pads along the belt, in a group that slides to show it running
-  const pitch = 0.22;
-  const n = Math.ceil((len + pitch) / pitch);
-  const padsTop = new BoxBatch();
-  const padsBot = new BoxBatch();
-  for (let i = 0; i < n; i++) {
-    padsTop.add(-len / 2 + i * pitch, h + 0.015, 0, 0.1, 0.04, w + 0.04);
-    padsBot.add(-len / 2 + i * pitch, -0.01, 0, 0.1, 0.04, w + 0.04);
-  }
-  const top = padsTop.mesh(M.steelDark);
-  const bot = padsBot.mesh(M.steelDark);
-  g.add(top, bot);
-  // wheels inside the belt
+  const hole = new THREE.Path();
+  hole.absarc(len / 2, cy, R - 0.09, -Math.PI / 2, Math.PI / 2, false);
+  hole.absarc(-len / 2, cy, R - 0.09, Math.PI / 2, (3 * Math.PI) / 2, false);
+  hole.closePath();
+  sh.holes.push(hole);
+  const chain = new THREE.ExtrudeGeometry(sh, { depth: w * 0.42, bevelEnabled: false, curveSegments: 10 });
+  chain.translate(0, 0, (-w * 0.42) / 2);
+  g.add(mesh(chain, M.black));
+  // the sprocket that drives the track (rear) and the idler wheel (front)
   const hubs = [];
-  for (const x of [-len / 2, len / 2]) {
+  const wheelAt = (x, toothed) => {
     const hub = new THREE.Group();
-    hub.position.set(x, r, 0);
-    hub.add(cyl(r * 0.72, w + 0.06, M.yellowDark, { axis: 'z', seg: 14 }));
+    hub.position.set(x, cy, 0);
+    hub.add(cyl(R - 0.1, w * 0.36, M.greyDark, { axis: 'z', seg: 18 }));
+    hub.add(cyl(R * 0.42, w * 0.5, M.yellowDark, { axis: 'z', seg: 14 }));
     const sp = new BoxBatch();
-    for (let i = 0; i < 4; i++) sp.add(0, 0, 0, r * 1.25, 0.07, w + 0.08, 0, new THREE.Matrix4().makeRotationZ((i * Math.PI) / 4));
-    hub.add(sp.mesh(M.greyDark));
+    if (toothed) for (let i = 0; i < 9; i++) sp.add(0, 0, 0, 2 * (R - 0.035), 0.07, w * 0.2, 0, new THREE.Matrix4().makeRotationZ((i * Math.PI) / 9));
+    else for (let i = 0; i < 3; i++) sp.add(0, 0, 0, 2 * (R - 0.14), 0.09, w * 0.4, 0, new THREE.Matrix4().makeRotationZ((i * Math.PI) / 3));
+    hub.add(sp.mesh(toothed ? M.steelDark : M.greyDark));
     g.add(hub);
     hubs.push(hub);
-  }
-  const rollers = new BoxBatch();
-  for (let x = -len / 2 + 0.5; x < len / 2 - 0.3; x += 0.5) rollers.add(x, 0.16, 0, 0.26, 0.26, w + 0.05);
-  g.add(rollers.mesh(M.greyDark));
-  g.add(mesh(new BoxBatch().add(0, r, 0, len * 0.86, h * 0.36, w * 0.7).build(), M.yellowDark));
-  const turn = (dist) => {
-    const s = ((dist % pitch) + pitch) % pitch;
-    top.position.x = s - pitch;
-    bot.position.x = -s;
-    for (const hub of hubs) hub.rotation.z = -dist / r;
   };
+  wheelAt(-len / 2, true);
+  wheelAt(len / 2, false);
+  // the track frame, with the rollers that carry the machine on the chain
+  const frame = new BoxBatch();
+  frame.add(0, cy - 0.04, 0, len - 2 * R * 0.5, h * 0.3, w * 0.5);
+  frame.add(0, cy - 0.16, w * 0.3, len * 0.7, 0.2, 0.03);
+  frame.add(0, cy - 0.16, -w * 0.3, len * 0.7, 0.2, 0.03);
+  g.add(frame.mesh(M.yellowDark));
+  const rollers = new THREE.Group();
+  const nr = Math.max(3, Math.round((len - 2 * R * 0.6) / 0.42));
+  for (let i = 0; i < nr; i++) {
+    const x = -len / 2 + R * 0.75 + ((len - 1.5 * R) * i) / (nr - 1);
+    rollers.add(cyl(0.11, w * 0.46, M.greyDark, { axis: 'z', seg: 12, pos: [x, cy - R + 0.15, 0] }));
+  }
+  for (const x of [-len * 0.2, len * 0.22]) rollers.add(cyl(0.08, w * 0.4, M.greyDark, { axis: 'z', seg: 10, pos: [x, cy + R - 0.12, 0] }));
+  g.add(rollers);
+
+  const _mt = new THREE.Matrix4();
+  const place = (i, s) => {
+    let x;
+    let y;
+    let phi;
+    if (s < len) {
+      x = -len / 2 + s;
+      y = cy + R;
+      phi = 0;
+    } else if (s < len + Math.PI * R) {
+      const a = (s - len) / R;
+      x = len / 2 + R * Math.sin(a);
+      y = cy + R * Math.cos(a);
+      phi = -a;
+    } else if (s < 2 * len + Math.PI * R) {
+      x = len / 2 - (s - len - Math.PI * R);
+      y = cy - R;
+      phi = -Math.PI;
+    } else {
+      const a = (s - 2 * len - Math.PI * R) / R;
+      x = -len / 2 - R * Math.sin(a);
+      y = cy - R * Math.cos(a);
+      phi = -Math.PI - a;
+    }
+    _mt.makeRotationZ(phi).setPosition(x, y, 0);
+    shoes.setMatrixAt(i, _mt);
+  };
+  let last = null;
+  const turn = (dist) => {
+    const off = ((dist % pitch) + pitch) % pitch;
+    if (last !== null && Math.abs(off - last) < 1e-5) return;
+    last = off;
+    for (let i = 0; i < n; i++) place(i, i * pitch + off);
+    shoes.instanceMatrix.needsUpdate = true;
+    for (const hub of hubs) hub.rotation.z = -dist / R;
+  };
+  turn(0);
   return { g, turn };
 }
 
@@ -69,53 +120,157 @@ function driven(A, g, { ground, length, onDist }) {
 
 // ---- bulldozer -----------------------------------------------------------------------
 
-/** A bulldozer. state.blade: height of the blade above the ground (0 = cutting). */
+/**
+ * A bulldozer. state.blade: height of the blade's cutting edge above the ground (0 = cutting),
+ * state.heap: 0..1 soil in front of the blade.
+ */
 export function dozer(A, { ground = null } = {}) {
   const M = mats();
   const g = new THREE.Group();
+  const TL = 2.75;
   const tracks = [];
   for (const s of [1, -1]) {
-    const t = track(2.9, 0.86, 0.56, M);
-    t.g.position.set(-0.1, 0, s * 1.05);
+    const t = track(TL, 0.9, 0.56, M);
+    t.g.position.set(-0.15, 0, s * 1.03);
     g.add(t.g);
     tracks.push(t);
   }
-  // body, engine hood and cab
-  g.add(rbox(3.1, 0.75, 1.5, 0.08, M.yellow, { pos: [-0.1, 1.05, 0] }));
-  g.add(rbox(1.7, 0.85, 1.25, 0.1, M.yellow, { pos: [0.75, 1.8, 0] }));
-  g.add(rbox(0.06, 0.6, 1.0, 0.02, M.black, { pos: [1.61, 1.8, 0] })); // radiator grille
-  g.add(rbox(1.25, 1.2, 1.4, 0.08, M.glassDark, { pos: [-0.85, 2.02, 0] }));
-  const cabFrame = new BoxBatch();
-  for (const [x, z] of [[-0.25, 0.68], [-0.25, -0.68], [-1.45, 0.68], [-1.45, -0.68]]) cabFrame.add(x, 2.02, z, 0.1, 1.24, 0.1);
-  cabFrame.add(-0.85, 2.68, 0, 1.5, 0.12, 1.62);
-  g.add(cabFrame.mesh(M.yellow));
-  g.add(cyl(0.07, 0.9, M.steelDark, { seg: 10, pos: [1.1, 2.6, 0.38] }));
-  g.add(rbox(0.9, 0.5, 1.3, 0.06, M.yellowDark, { pos: [-1.8, 1.55, 0] })); // fuel tank at the back
-  // the blade and its push arms
-  const blade = new THREE.Group();
-  const bladeGeo = new THREE.CylinderGeometry(1.5, 1.5, 3.5, 14, 1, true, Math.PI * 1.5 - 0.42, 0.84);
+  const yel = new BoxBatch();
+  const dark = new BoxBatch();
+  const blk = new BoxBatch();
+  const stl = new BoxBatch();
+  // the frame between the tracks, and the fenders over them
+  g.add(rbox(3.0, 0.5, 1.48, 0.05, M.yellowDark, { pos: [-0.15, 0.72, 0] }));
+  for (const s of [1, -1]) {
+    yel.add(-0.75, 1.0, s * 1.03, 2.35, 0.05, 0.62);
+    yel.add(-0.75, 0.94, s * 1.33, 2.35, 0.14, 0.03);
+  }
+  // the engine hood, with louvred side panels
+  g.add(rbox(1.6, 0.95, 1.16, 0.12, M.yellow, { pos: [0.95, 1.45, 0] }));
+  for (const s of [1, -1]) {
+    dark.add(0.92, 1.4, s * 0.582, 1.15, 0.52, 0.02);
+    for (let i = 0; i < 6; i++) blk.add(0.47 + i * 0.18, 1.42, s * 0.595, 0.05, 0.36, 0.015);
+    blk.add(0.95, 1.83, s * 0.585, 1.3, 0.05, 0.012); // a dark stripe under the hood's edge
+  }
+  // the radiator guard at the front, with its grille
+  g.add(rbox(0.2, 1.22, 1.3, 0.04, M.yellow, { pos: [1.83, 1.44, 0] }));
+  blk.add(1.935, 1.5, 0, 0.02, 0.84, 0.98);
+  for (let i = 0; i < 6; i++) stl.add(1.95, 1.15 + i * 0.14, 0, 0.02, 0.04, 0.98);
+  // exhaust stack and air cleaner
+  g.add(cyl(0.055, 0.85, M.steelDark, { seg: 10, pos: [1.15, 2.3, 0.28] }));
+  g.add(cyl(0.065, 0.2, M.steelDark, { seg: 10, axis: 'x', pos: [1.09, 2.74, 0.28], rot: [0, 0, 0.35] }));
+  g.add(cyl(0.05, 0.14, M.black, { seg: 8, pos: [0.6, 1.98, -0.28] }));
+  g.add(cyl(0.11, 0.2, M.black, { seg: 12, pos: [0.6, 2.12, -0.28] }));
+  // the cab: a low body, glass all round, pillars and a roof that overhangs
+  g.add(rbox(1.5, 0.62, 1.4, 0.05, M.yellow, { pos: [-0.6, 1.3, 0] }));
+  g.add(rbox(1.42, 1.02, 1.34, 0.04, M.glassDark, { pos: [-0.6, 2.1, 0] }));
+  for (const s of [1, -1]) {
+    for (const x of [0.11, -1.31]) yel.add(x, 2.1, s * 0.66, 0.09, 1.04, 0.09);
+    yel.add(-0.52, 2.1, s * 0.685, 0.07, 1.04, 0.04);
+    yel.add(-0.6, 1.63, s * 0.685, 1.42, 0.05, 0.04);
+    stl.bar([0.2, 1.05, s * 0.76], [0.2, 1.95, s * 0.76], 0.035); // a handrail beside the door
+    stl.add(-0.1, 1.38, s * 0.71, 0.14, 0.03, 0.03); // door handle
+    // work lights under the roof's edge
+    for (const x of [0.2, -1.4]) {
+      blk.add(x, 2.53, s * 0.5, 0.1, 0.1, 0.16);
+    }
+  }
+  yel.add(-0.6, 2.1, 0.69, 0.02, 1.0, 0.02);
+  g.add(rbox(1.74, 0.14, 1.6, 0.05, M.yellow, { pos: [-0.6, 2.68, 0] }));
+  const lens = new BoxBatch();
+  for (const s of [1, -1]) {
+    lens.add(0.255, 2.53, s * 0.5, 0.012, 0.075, 0.13);
+    lens.add(-1.455, 2.53, s * 0.5, 0.012, 0.075, 0.13);
+  }
+  g.add(lens.mesh(M.white, { cast: false }));
+  g.add(cyl(0.06, 0.11, M.orange, { seg: 10, pos: [-1.15, 2.8, 0.45] }));
+  // the tank behind the cab
+  g.add(rbox(0.6, 0.8, 1.36, 0.08, M.yellow, { pos: [-1.65, 1.4, 0] }));
+  blk.add(-1.65, 1.82, 0.4, 0.14, 0.05, 0.14); // filler cap
+  // the ripper at the back: a beam with teeth, carried high
+  dark.add(-2.02, 0.85, 0, 0.16, 0.46, 1.0);
+  for (const s of [1, -1]) {
+    dark.bar([-2.0, 1.02, s * 0.36], [-2.38, 0.98, s * 0.36], 0.1);
+    dark.bar([-2.0, 0.7, s * 0.36], [-2.38, 0.74, s * 0.36], 0.1);
+    stl.bar([-1.95, 1.5, s * 0.36], [-2.36, 1.0, s * 0.36], 0.07);
+  }
+  dark.add(-2.42, 0.86, 0, 0.16, 0.34, 1.36);
+  for (const z of [-0.55, 0, 0.55]) {
+    g.add(profile([[-2.36, 0.98], [-2.5, 0.98], [-2.56, 0.62], [-2.42, 0.4], [-2.33, 0.46], [-2.42, 0.64]], 0.07, M.steelDark, { pos: [0, 0, z] }));
+  }
+
+  // ---- the blade: it hangs on two push arms that pivot on the track frames ----
+  const PX = -0.15;
+  const PY = 0.5;
+  const EDGE = 2.5; // the cutting edge, forward of the machine's centre
+  const bladeG = new THREE.Group();
+  bladeG.position.set(PX, PY, 0);
+  const bl = new THREE.Group(); // parts are given in the machine's own coordinates, blade down
+  bl.position.set(-PX, -PY, 0);
+  bladeG.add(bl);
+  const RB = 1.45;
+  const bladeGeo = new THREE.CylinderGeometry(RB, RB, 3.5, 14, 1, true, Math.PI * 1.5 - 0.445, 0.89);
   bladeGeo.rotateX(Math.PI / 2);
-  const face = mesh(bladeGeo, M.steel);
-  face.material = M.steel.clone();
-  face.material.side = THREE.DoubleSide;
-  face.position.set(1.5 + 0.02, 0.62, 0);
-  blade.add(face);
-  blade.add(mesh(new BoxBatch().add(-0.08, 0.62, 0, 0.12, 1.2, 3.5).build(), M.yellow));
-  blade.add(mesh(new BoxBatch().add(0.02, 0.04, 0, 0.16, 0.08, 3.52).build(), M.steelDark));
-  const arms = new BoxBatch();
-  for (const s of [1, -1]) arms.span(-2.3, 0.28, s * 1.42, 0, 0.5, s * 1.56);
-  blade.add(arms.mesh(M.yellowDark));
-  blade.position.set(2.45, 0, 0);
-  g.add(blade);
-  // the soil the blade carries
+  const faceMat = M.steel.clone();
+  faceMat.side = THREE.DoubleSide;
+  bl.add(mesh(bladeGeo, faceMat, { pos: [2.4 + RB, 0.645, 0] }));
+  const by = new BoxBatch();
+  const bd = new BoxBatch();
+  const bs = new BoxBatch();
+  by.add(2.33, 0.66, 0, 0.1, 1.1, 3.44); // the back plate
+  by.add(2.47, 1.275, 0, 0.18, 0.05, 3.5); // the lip along the top
+  bd.add(2.23, 1.08, 0, 0.12, 0.12, 3.3);
+  bd.add(2.22, 0.36, 0, 0.16, 0.18, 3.3);
+  for (const z of [-1.2, -0.4, 0.4, 1.2]) bd.add(2.24, 0.72, z, 0.1, 0.62, 0.06);
+  bs.add(2.5, 0.07, 0, 0.13, 0.12, 3.52); // the cutting edge
+  for (const s of [1, -1]) {
+    bs.add(2.51, 0.12, s * 1.7, 0.15, 0.22, 0.13);
+    bl.add(profile([[2.28, 0.02], [2.55, 0.02], [2.46, 0.3], [2.41, 0.645], [2.46, 1.0], [2.55, 1.27], [2.28, 1.27]], 0.05, M.yellow, { pos: [0, 0, s * 1.74] }));
+    bd.bar([PX, PY, s * 1.45], [2.3, 0.3, s * 1.45], 0.17); // push arm
+    bs.bar([1.2, 0.42, s * 1.45], [2.28, 1.02, s * 1.2], 0.07); // brace that holds the blade's angle
+    bd.add(2.2, 0.98, s * 0.8, 0.14, 0.16, 0.16); // lug for the lift cylinder
+  }
+  bl.add(by.mesh(M.yellow), bd.mesh(M.yellowDark), bs.mesh(M.steelDark));
+  for (const s of [1, -1]) bladeG.add(cyl(0.12, 0.12, M.steelDark, { axis: 'z', seg: 12, pos: [0, 0, s * 1.45] }));
+  g.add(bladeG);
+  // two hydraulic cylinders beside the radiator lift it
+  const AX = 1.62;
+  const AY = 1.86;
+  const LX = 2.2;
+  const LY = 0.98;
+  const rams = [];
+  for (const s of [1, -1]) {
+    dark.add(1.72, AY, s * 0.72, 0.22, 0.18, 0.2);
+    const ram = new THREE.Group();
+    ram.position.set(AX, AY, s * 0.8);
+    const barrel = cyl(0.07, 0.55, M.yellowDark, { axis: 'x', seg: 10, pos: [0.275, 0, 0] });
+    const rod = cyl(0.035, 0.62, M.chrome, { axis: 'x', seg: 8 });
+    ram.add(barrel, rod);
+    g.add(ram);
+    rams.push({ ram, rod });
+  }
+  g.add(yel.mesh(M.yellow), dark.mesh(M.yellowDark), blk.mesh(M.black), stl.mesh(M.steelDark));
+  // the soil the blade pushes
   const heap = mound(0.9, 0.85, 1.75, M.soil, 3);
-  heap.position.set(2.95, 0, 0);
+  heap.position.set(EDGE + 0.42, 0, 0);
   g.add(heap);
 
-  const m = driven(A, g, { ground, length: 2.9, onDist: (d) => tracks.forEach((t) => t.turn(d)) });
+  const m = driven(A, g, { ground, length: TL, onDist: (d) => tracks.forEach((t) => t.turn(d)) });
   m.state = { blade: 0.5, heap: 0 };
+  const ARM = EDGE - PX;
   A.each(() => {
-    blade.position.y = m.state.blade;
+    const a = Math.asin(Math.min(0.9, Math.max(0, m.state.blade) / ARM));
+    bladeG.rotation.z = a;
+    // where the lugs on the blade are now
+    const dx = LX - PX;
+    const dy = LY - PY;
+    const lx = PX + dx * Math.cos(a) - dy * Math.sin(a);
+    const ly = PY + dx * Math.sin(a) + dy * Math.cos(a);
+    const d = Math.hypot(lx - AX, ly - AY);
+    for (const { ram, rod } of rams) {
+      ram.rotation.z = Math.atan2(ly - AY, lx - AX);
+      rod.position.x = d - 0.31;
+    }
     heap.visible = m.state.heap > 0.02;
     heap.scale.set(0.6 + 0.4 * m.state.heap, Math.max(0.01, m.state.heap), 1);
   });
