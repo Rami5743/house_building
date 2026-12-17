@@ -3,7 +3,7 @@
 // chapters animate.
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, mesh, rbox, cyl, profile, mound } from './geo.js';
+import { BoxBatch, mesh, rbox, cyl, profile, mound, sweep, pushedHeap } from './geo.js';
 import { mats } from './mats.js';
 import { Mover, run } from './mover.js';
 import { wheel } from './vehicles.js';
@@ -120,6 +120,17 @@ function driven(A, g, { ground, length, onDist }) {
 
 // ---- bulldozer -----------------------------------------------------------------------
 
+// The face of the dozer's blade is an arc of a circle. `back(y)` is where the face is at height
+// y, measured from the cutting edge (negative: behind it), for soil that leans on the blade.
+const BF = { xc: 3.316, yc: 0.66, r: 1.05 };
+const bladeFace = (deg) => [BF.xc - BF.r * Math.cos((deg * Math.PI) / 180), BF.yc + BF.r * Math.sin((deg * Math.PI) / 180)];
+export const DOZER_BLADE = {
+  edge: 2.5, // the cutting edge, forward of the machine's centre
+  reach: 2.7, // the wings stand further forward
+  width: 3.44,
+  back: (y) => BF.xc - Math.sqrt(Math.max(0, BF.r * BF.r - (Math.min(1.3, y) - BF.yc) ** 2)) - 2.5,
+};
+
 /**
  * A bulldozer. state.blade: height of the blade's cutting edge above the ground (0 = cutting),
  * state.heap: 0..1 soil in front of the blade.
@@ -202,45 +213,78 @@ export function dozer(A, { ground = null } = {}) {
   // ---- the blade: it hangs on two push arms that pivot on the track frames ----
   const PX = -0.15;
   const PY = 0.5;
-  const EDGE = 2.5; // the cutting edge, forward of the machine's centre
+  const EDGE = DOZER_BLADE.edge; // the cutting edge, forward of the machine's centre
   const bladeG = new THREE.Group();
   bladeG.position.set(PX, PY, 0);
   const bl = new THREE.Group(); // parts are given in the machine's own coordinates, blade down
   bl.position.set(-PX, -PY, 0);
   bladeG.add(bl);
-  // The moldboard: a thick plate curved like a C, its top curling forward so that the soil rolls
-  // in front of it. It is painted like the machine; only the cutting edge below is bare steel.
-  const W = 3.5;
-  const FRONT = [[2.5, 0.16], [2.43, 0.34], [2.375, 0.56], [2.355, 0.8], [2.375, 1.04], [2.44, 1.25], [2.56, 1.42], [2.66, 1.5]];
-  const BACK = [[2.6, 1.55], [2.46, 1.46], [2.33, 1.28], [2.265, 1.05], [2.245, 0.8], [2.265, 0.55], [2.32, 0.34], [2.4, 0.16]];
-  bl.add(profile([...FRONT, ...BACK], W, M.yellow));
+  // The moldboard is a plate bent like a C: the cutting edge below leans forward into the ground,
+  // the middle is hollow and the top curls forward, so that the soil rolls ahead of it instead
+  // of spilling over. Its two ends are turned a little forward (wings) and hold the soil in.
+  const HW = 1.3; // half the width of the straight part
+  const WING = 0.42; // each wing, measured along z
+  const FWD = 0.17; // how far forward the end of a wing stands
+  const W2 = HW + WING;
+  const ST = [[-W2, FWD], [-HW, 0], [HW, 0], [W2, FWD]];
+  const dxAt = (z) => (Math.max(0, Math.abs(z) - HW) / WING) * FWD;
+  const face = [];
+  for (let i = 0; i <= 14; i++) face.push(bladeFace(-39 + (76.5 * i) / 14));
+  const TH = 0.075;
+  const off = (pts, d) => pts.map((p, j) => {
+    const q0 = pts[Math.max(0, j - 1)];
+    const q1 = pts[Math.min(pts.length - 1, j + 1)];
+    const l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
+    return [p[0] + (d * (q1[1] - q0[1])) / l, p[1] - (d * (q1[0] - q0[0])) / l];
+  });
+  const rear = off(face, -TH);
+  const K = 11; // up to here the soil has worn the paint off the face
+  bl.add(sweep(face.slice(0, K + 1), ST, M.bladeSteel));
+  // the painted top of the face, the rolled lip and the whole back
+  const lip = [[face[14][0] + 0.03, face[14][1] + 0.05], [rear[14][0] + 0.0, rear[14][1] + 0.06]];
+  bl.add(sweep([...face.slice(K), ...lip, ...rear.slice().reverse()], ST, M.yellow));
   const by = new BoxBatch();
   const bd = new BoxBatch();
   const bs = new BoxBatch();
   // the box beams and ribs that stiffen its back
-  by.add(2.2, 1.12, 0, 0.16, 0.2, W - 0.1);
-  by.add(2.16, 0.4, 0, 0.2, 0.24, W - 0.1);
-  for (const z of [-1.3, -0.45, 0.45, 1.3]) by.add(2.19, 0.76, z, 0.12, 0.56, 0.07);
-  // the cutting edge, bolted on below, and a corner bit at each end
-  bl.add(profile([[2.43, 0.0], [2.56, 0.0], [2.52, 0.2], [2.4, 0.2]], W + 0.02, M.steel));
-  for (let i = 0; i < 9; i++) bs.add(2.515, 0.12, -1.6 + i * 0.4, 0.03, 0.05, 0.05); // its bolts
-  for (const s of [1, -1]) {
-    bl.add(profile([[2.4, -0.02], [2.6, -0.02], [2.56, 0.24], [2.38, 0.24]], 0.3, M.steelDark, { pos: [0, 0, s * (W / 2 - 0.13)] }));
-    // the end plates close the curve at both sides
-    bl.add(profile([[2.16, 0.05], [2.58, 0.05], [2.5, 0.3], [2.44, 0.56], [2.42, 0.8], [2.44, 1.04], [2.5, 1.25], [2.6, 1.42], [2.7, 1.55], [2.2, 1.55]], 0.06, M.yellow, { pos: [0, 0, s * (W / 2 + 0.02)] }));
-    by.bar([PX, PY, s * 1.45], [2.2, 0.36, s * 1.45], 0.2); // push arm
-    bd.add(2.12, 0.38, s * 1.45, 0.2, 0.34, 0.3); // where the arm meets the blade
-    bs.bar([1.1, 0.44, s * 1.45], [2.18, 1.1, s * 1.25], 0.08); // the strut that sets the blade's tilt
-    bd.add(1.1, 0.46, s * 1.45, 0.22, 0.2, 0.26);
-    bd.add(2.16, 1.0, s * 0.8, 0.16, 0.2, 0.18); // lug for the lift cylinder
+  by.add(2.2, 1.06, 0, 0.17, 0.18, 2 * HW);
+  by.add(2.165, 0.3, 0, 0.17, 0.22, 2 * HW);
+  by.add(2.13, 0.68, 0, 0.1, 0.56, 0.9); // the plate the lift cylinders pull on
+  for (const z of [-1.24, -0.82, 0.82, 1.24]) by.add(2.14, 0.68, z, 0.1, 0.58, 0.06);
+  // the cutting edge: hard steel plates bolted on below, and a corner bit at each end
+  const ce = off([face[0], face[1], face[2]], 0.028).map(([x, y], j) => [x - j * 0.004, y]);
+  const cut = [[ce[0][0] + 0.035, -0.045], ce[2]];
+  bl.add(sweep(cut, ST, M.steel));
+  bl.add(sweep([cut[1], [cut[1][0] - 0.03, cut[1][1] + 0.005]], ST, M.steelDark));
+  for (let i = 0; i < 15; i++) {
+    const z = -1.54 + i * 0.22;
+    bs.add(cut[0][0] * 0.45 + cut[1][0] * 0.55 + dxAt(z) + 0.004, 0.1, z, 0.02, 0.045, 0.045); // its bolts
   }
+  for (const z of [-HW / 3, HW / 3]) bs.add(cut[0][0] * 0.5 + cut[1][0] * 0.5 + 0.002, 0.08, z, 0.02, 0.26, 0.012); // the joints between the plates
+  for (const s of [1, -1]) {
+    const bit = [[cut[0][0] + 0.03, -0.06], [cut[1][0] + 0.012, cut[1][1] + 0.07]];
+    const zs = [s * (W2 - 0.3), s * W2].sort((p, q) => p - q);
+    bl.add(sweep(bit, zs.map((z) => [z, dxAt(z)]), M.steelDark));
+    // the end plates: bands that follow the curve and stand a little proud of the face
+    const band = [...off(face, 0.045), ...off(face, -0.17).reverse()];
+    bl.add(profile(band, 0.045, M.yellow, { pos: [FWD, 0, s * (W2 + 0.02)] }));
+    by.bar([PX, PY, s * 1.45], [2.16, 0.34, s * 1.45], 0.2); // push arm
+    bd.add(2.14, 0.36, s * 1.45, 0.2, 0.32, 0.28); // where the arm meets the blade
+    bd.add(1.1, 0.46, s * 1.45, 0.22, 0.2, 0.26);
+    bd.add(2.19, 1.0, s * 1.38, 0.12, 0.18, 0.2);
+    bd.add(2.1, 1.0, s * 0.8, 0.16, 0.2, 0.18); // lug for the lift cylinder
+  }
+  // one arm carries the cylinder that tilts the blade, the other a fixed brace
+  bs.bar([1.1, 0.5, -1.45], [2.16, 0.98, -1.4], 0.085);
+  bl.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.72, 12), M.yellowDark, { pos: [1.42, 0.643, 1.437], rot: [0, 0, -Math.PI / 2 + Math.atan2(0.5, 1.12)] }));
+  bl.add(mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.62, 10), M.chrome, { pos: [1.9, 0.857, 1.415], rot: [0, 0, -Math.PI / 2 + Math.atan2(0.5, 1.12)] }));
   bl.add(by.mesh(M.yellow), bd.mesh(M.yellowDark), bs.mesh(M.steelDark));
   for (const s of [1, -1]) bladeG.add(cyl(0.12, 0.12, M.steelDark, { axis: 'z', seg: 12, pos: [0, 0, s * 1.45] }));
   g.add(bladeG);
   // two hydraulic cylinders beside the radiator lift it
   const AX = 1.62;
   const AY = 1.86;
-  const LX = 2.16;
+  const LX = 2.1;
   const LY = 1.0;
   const rams = [];
   for (const s of [1, -1]) {
@@ -255,8 +299,8 @@ export function dozer(A, { ground = null } = {}) {
   }
   g.add(yel.mesh(M.yellow), dark.mesh(M.yellowDark), blk.mesh(M.black), stl.mesh(M.steelDark));
   // the soil the blade pushes
-  const heap = mound(0.9, 0.85, 1.75, M.soil, 3);
-  heap.position.set(EDGE + 0.42, 0, 0);
+  const heap = pushedHeap(1.5, 0.8, 3.3, M.soil, 3, { back: DOZER_BLADE.back });
+  heap.position.set(EDGE, 0, 0);
   g.add(heap);
 
   const m = driven(A, g, { ground, length: TL, onDist: (d) => tracks.forEach((t) => t.turn(d)) });
@@ -276,7 +320,7 @@ export function dozer(A, { ground = null } = {}) {
       rod.position.x = d - 0.31;
     }
     heap.visible = m.state.heap > 0.02;
-    heap.scale.set(0.6 + 0.4 * m.state.heap, Math.max(0.01, m.state.heap), 1);
+    heap.scale.set(0.5 + 0.5 * m.state.heap, Math.max(0.01, m.state.heap), 1);
   });
   m.kind = 'dozer';
   return m;

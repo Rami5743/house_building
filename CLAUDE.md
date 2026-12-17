@@ -36,7 +36,8 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
   take coordinates from here, never from literals of their own.
 - `js/world/geo.js` — geometry helpers with UVs in metres: `BoxBatch` (many
   boxes, one draw call), `stretchBox` (a box that grows without stretching its
-  texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`.
+  texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`, `sweep` (a curved plate) and
+  `pushedHeap` (the soil ahead of a blade, which slumps when the blade leaves).
 - `js/world/mats.js` — all materials and their canvas-drawn textures.
 - `js/world/env.js` — sky, sun, street, neighbours, trees (static).
 - `js/world/site.js` — the lot: vegetation strips, the pit and the lanes of soil that fill it.
@@ -115,6 +116,13 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   are two objects swapped at the moment of the lift (each helper writes the position every frame).
 - `person.pose({ kneel, ground })` puts a worker on his knees. `people.js` also has `waterSpray`.
 - `geo.js` `talus()` is crumbled soil at a dug face (chapter 3).
+- The dozer's blade is described by `DOZER_BLADE` in `machines.js` (cutting edge, reach of the wings,
+  the curve of its face). Soil that a blade pushes is one object from start to end: it grows in
+  front of the blade, rides with it, and stays as the pile when the machine backs away.
+- A pile is trimmed down to `PILE.keep` above the floor of the pit: a low head of clean concrete
+  that later sits inside the cap. Rubble is carried away, it does not stay on the ground.
+- Whatever a chapter's own `A.each` writes (position, visibility) it must write on every frame and
+  for every time: a channel writes a value only when it changes, so it does not undo an override.
 - The block walls and the scaffold are created in chapter 9 (`world.blocks`, `world.scaffold`) and
   follow the frame up. `world.blocks.cut(k, t0, t1, h)` lowers the partitions of a storey for a
   view of its floor. The solar heaters are placed in chapter 13, after the roof is sealed.

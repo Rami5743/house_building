@@ -31,7 +31,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 // [x0, x1, half width, y0, y1]. Arms, booms and buckets are left out, they reach
 // over things on purpose. y0 is above the ground so that kerbs and soil do not count.
 const HULL = {
-  dozer: [-2.5, 2.56, 1.75, 0.4, 2.6],
+  dozer: [-2.5, 2.72, 1.75, 0.4, 2.6],
   loader: [-2.95, 2.0, 1.38, 0.45, 2.8],
   excavator: [-2.2, 2.2, 1.38, 0.4, 2.6],
   roller: [-2.5, 2.5, 1.18, 0.4, 2.6],

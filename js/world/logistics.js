@@ -2,7 +2,7 @@
 // (Chapters use this so that nothing simply appears.)
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, mesh } from './geo.js';
+import { BoxBatch, mesh, cyl } from './geo.js';
 import { mats } from './mats.js';
 import { craneTruck } from './vehicles.js';
 
@@ -117,4 +117,21 @@ export function carry(A, w, obj, t0, t1, to, { ahead = 0.4, up = 0.15, yaw = 0, 
     if (t >= t0 && t <= t1 + OUT) w.carrying = obj;
     else if (w.carrying === obj) w.carrying = null;
   });
+}
+
+/**
+ * A wheelbarrow: the handles are at x = 0, the tray around x = 0.85 (its rim at y = 0.59), the
+ * wheel at x = 1.32. `follow(A, barrow, w, t0, t1)` makes a walker push it between t0 and t1.
+ */
+export function wheelbarrow() {
+  const M = mats();
+  const g = new THREE.Group();
+  const b = new BoxBatch();
+  b.add(0.85, 0.47, 0, 0.75, 0.24, 0.55);
+  for (const z of [-0.2, 0.2]) b.add(0.55, 0.17, z, 0.04, 0.34, 0.04);
+  for (const z of [-0.24, 0.24]) b.bar([0.5, 0.42, z], [0, 0.62, z], 0.03);
+  for (const z of [-0.07, 0.07]) b.bar([1.15, 0.36, z], [1.32, 0.19, z], 0.03);
+  g.add(b.mesh(M.green));
+  g.add(cyl(0.19, 0.08, M.black, { axis: 'z', pos: [1.32, 0.19, 0] }));
+  return g;
 }

@@ -264,6 +264,7 @@ function build() {
   // metals and paints
   M.steel = std({ color: 0x9aa0a6, roughness: 0.45, metalness: 0.85 });
   M.steelDark = std({ color: 0x4a4e53, roughness: 0.5, metalness: 0.8 });
+  M.bladeSteel = std({ color: 0x8f9499, roughness: 0.38, metalness: 0.75 }); // a face the soil keeps polished
   M.galv = std({ color: 0xb9bfc4, roughness: 0.5, metalness: 0.7 });
   M.rebar = std({ color: 0x7a4a34, roughness: 0.7, metalness: 0.5 });
   M.rebarNew = std({ color: 0x5c5f66, roughness: 0.6, metalness: 0.6 });

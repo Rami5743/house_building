@@ -3,17 +3,18 @@
 // waterproofing. The result is a grid of concrete that ties the piles together.
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, stretchBox, cyl, mesh, rng } from '../world/geo.js';
+import { BoxBatch, stretchBox, cyl, mesh, rng, merged } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE, SEWER } from '../world/spec.js';
 import { foundationPlan } from '../world/foundation.js';
 import { concretePump, mixerTruck, craneTruck } from '../world/vehicles.js';
 import { person, walker, waterSpray } from '../world/people.js';
+import { wheelbarrow } from '../world/logistics.js';
 
 const beats = [
   ['start', 'הכלונסאות עומדים באדמה. עכשיו צריך לחבר אותם זה לזה, ואל הבניין.'],
   ['plan', 'על כל כלונס ייבנה *ראש כלונס*, גוש בטון רחב. ביניהם יעברו *קורות יסוד*.', { hold: 1 }],
-  ['trim', 'קודם מסתתים את ראש כל כלונס: שוברים אותו, עד שמגיעים לבטון חזק ונקי.', { hold: 3 }],
+  ['trim', 'קודם מסתתים את ראש כל כלונס: שוברים אותו, עד שמגיעים לבטון חזק ונקי.', { hold: 5.5 }],
   ['pump', '*משאבת בטון* נעמדת בחצר, ופותחת זרוע ארוכה מעל הבור.', { hold: 5.5 }],
   ['lean', 'דרכה יוצקים שכבה דקה של *בטון רזה*, בטון חלש וזול. זה משטח ישר ונקי לעבודה.', { hold: 2.5 }],
   ['form', 'עכשיו בונים *טפסנות*: תבניות מלוחות עץ, שלתוכן ייצקו את הבטון.', { hold: 5.5 }],
@@ -73,12 +74,17 @@ export default {
     label('קורת יסוד', new THREE.Vector3(2.5, Y1 + 0.4, -6.8), tPl + 3.4, T.plan.end - 0.9);
 
     // ---- trimming the head of a pile -------------------------------------------------------
-    // The top of every pile stands out of the ground as a rough stub of weak concrete. A worker
-    // breaks it off piece by piece, down to clean concrete at the level of the pit floor.
+    // The top of every pile stands out of the ground as a rough stub of weak concrete, mixed with
+    // soil. A worker breaks it off piece by piece. What is left is a low head of clean, sound
+    // concrete with the bars standing out of it. The rubble is cleared away in a barrow.
     const tT = T.trim.t0;
+    {
     const SH = PILE.stub;
+    const KEEP = PILE.keep;
     const tCut0 = tT + 0.5;
-    const tCut1 = T.trim.end - 1.3;
+    const tCut1 = tT + 4.9;
+    const tClr0 = tT + 5.8; // the rubble goes into the barrow
+    const tClr1 = tT + 7.6;
     const LAYERS = 3;
     const WEDGES = 5;
     const NCH = LAYERS * WEDGES;
@@ -86,11 +92,15 @@ export default {
     const stub0 = world.piles[0].stub;
     A.hide(stub0, tT - 0.6); // from here on it is made of the pieces below
     const rnd = rng(31);
+    // the barrow stands west of the pile; its tray is where the rubble goes
+    const PARK = [px - 2.5, pz + 0.85];
+    const TRAY = new THREE.Vector3(PARK[0] + 0.32 + 0.85, F + 0.62, PARK[1]);
+    const pieces = [];
+    const hL = (SH - KEEP) / LAYERS;
     for (let L = 0; L < LAYERS; L++) {
       for (let w = 0; w < WEDGES; w++) {
         const i = L * WEDGES + w;
         const a0 = (w / WEDGES) * Math.PI * 2 + L * 0.5;
-        const hL = SH / LAYERS;
         const yL = SH - (L + 1) * hL; // layers go from the top down
         const da = (Math.PI * 2) / WEDGES;
         const sector = new THREE.Shape();
@@ -103,20 +113,53 @@ export default {
         const piece = new THREE.Mesh(geo, world.stubMat);
         piece.castShadow = true;
         piece.receiveShadow = true;
-        piece.position.set(px, F + yL + hL / 2, pz);
         piece.visible = false;
         g.add(piece);
-        A.span(piece, tT - 0.6, T.trim.end + 0.3);
         // it breaks off, falls outwards and lies beside the pile as rubble
         const am = a0 + da / 2;
-        const far = 0.3 + rnd() * 0.45;
-        const t0 = cutAt(i);
-        A.move(piece, t0, t0 + 0.32, { x: px + Math.cos(am) * far, y: F + 0.07, z: pz - Math.sin(am) * far }, 'in');
-        A.tween(piece.rotation, 'x', t0, t0 + 0.32, (rnd() - 0.5) * 2.4, 'lin');
-        A.tween(piece.rotation, 'z', t0, t0 + 0.32, (rnd() - 0.5) * 2.4, 'lin');
-        A.tween(piece.scale, 'y', t0, t0 + 0.32, 0.7, 'lin');
+        const far = 0.3 + rnd() * 0.32;
+        pieces.push({
+          m: piece,
+          from: new THREE.Vector3(px, F + yL + hL / 2, pz),
+          rest: new THREE.Vector3(px + Math.cos(am) * far, F + 0.06, pz - Math.sin(am) * far),
+          rx: (rnd() - 0.5) * 2.4,
+          rz: (rnd() - 0.5) * 2.4,
+          t0: cutAt(i),
+          t1: tClr0 + ((tClr1 - tClr0 - 0.3) * i) / (NCH - 1), // when it is thrown into the barrow
+        });
       }
     }
+    // small chips fly off as he works
+    const chips = [];
+    for (let i = 0; i < 12; i++) {
+      const a = rnd() * 6.283;
+      const rr = 0.45 + rnd() * 0.5;
+      const s = 0.04 + rnd() * 0.04;
+      const c = mesh(new BoxBatch().add(0, s / 2, 0, s * 1.4, s, s, a).build(), world.stubMat);
+      c.visible = false;
+      g.add(c);
+      chips.push({ m: c, x: px + Math.cos(a) * rr, z: pz + Math.sin(a) * rr, t0: tCut0 + ((tCut1 - tCut0) * (i + 0.5)) / 12, t1: tClr0 + 0.3 + ((tClr1 - tClr0) * i) / 12 });
+    }
+    const _p = new THREE.Vector3();
+    A.each((t) => {
+      for (const q of pieces) {
+        q.m.visible = t >= tT - 0.6 && t < q.t1 + 0.3;
+        if (!q.m.visible) continue;
+        const f = Math.min(1, Math.max(0, (t - q.t0) / 0.32));
+        q.m.position.lerpVectors(q.from, q.rest, f * f);
+        q.m.rotation.set(q.rx * f, 0, q.rz * f);
+        q.m.scale.y = 1 - 0.3 * f;
+        if (t > q.t1) {
+          const k = (t - q.t1) / 0.3;
+          q.m.position.lerpVectors(q.rest, TRAY, k);
+          q.m.position.y += Math.sin(k * Math.PI) * 0.45;
+        }
+      }
+      for (const c of chips) {
+        c.m.visible = t >= c.t0 && t < c.t1;
+        if (c.m.visible) c.m.position.set(c.x, F + 0.3 * Math.max(0, 1 - (t - c.t0) / 0.25) ** 2, c.z);
+      }
+    });
     // the breaker stands on what is left of the stub, and goes down with it
     const breaker = new THREE.Group();
     const bk = new BoxBatch();
@@ -124,7 +167,6 @@ export default {
     bk.add(0, 0.9, 0, 0.08, 0.08, 0.5); // handles
     breaker.add(bk.mesh(M.yellow));
     breaker.add(mesh(new BoxBatch().add(0, 0.2, 0, 0.04, 0.4, 0.04).build(), M.steelDark));
-    breaker.position.set(px + 0.14, F + SH, pz + 0.12);
     breaker.rotation.z = -0.16;
     const trimmer = person({ vest: 'vestOrange', helmet: 'helmetYellow' });
     trimmer.position.set(px + 0.74, F, pz + 0.12);
@@ -135,41 +177,96 @@ export default {
     A.span(trimmer, tT - 0.6, T.trim.end + 0.3);
     A.each((t) => {
       if (!breaker.visible) return;
-      const on = t > tCut0 - 0.2 && t < tCut1 + 0.3;
+      const on = t > tCut0 - 0.2 && t < tCut1 + 0.2;
       const done = Math.min(1, Math.max(0, (t - tCut0) / (tCut1 - tCut0)));
       const layer = Math.min(LAYERS, Math.floor(done * LAYERS + 1e-6));
-      const top = SH - (layer * SH) / LAYERS;
-      breaker.position.y = F + top + (on ? Math.abs(Math.sin(t * 55)) * 0.03 : 0.03);
-      const arm = 0.75 - (SH - top) * 0.9;
+      const top = SH - layer * hL;
+      // when he is done he sets the breaker down beside him
+      const away = Math.min(1, Math.max(0, (t - tCut1 - 0.3) / 0.5));
+      const e = away * away * (3 - 2 * away);
+      breaker.position.set(px + 0.14 + 0.95 * e, F + top * (1 - e) + (on ? Math.abs(Math.sin(t * 55)) * 0.03 : 0.03 * (1 - e)), pz + 0.12 + 0.3 * e);
+      const arm = (0.75 - (SH - top) * 0.9) * (1 - e) + 0.12 * e;
       trimmer.pose({ armL: arm, armR: arm });
+      trimmer.rotation.y = Math.PI - 0.6 * e;
     });
-    // small chips fly off as he works
-    for (let i = 0; i < 12; i++) {
+    // a second worker brings a barrow, throws the rubble into it and wheels it away
+    const barrow = wheelbarrow();
+    const rubble = mesh(new BoxBatch().add(0.85, 0.6, 0, 0.64, 0.1, 0.44).add(0.8, 0.68, 0.03, 0.4, 0.08, 0.3, 0.4).build(), world.stubMat);
+    barrow.add(rubble);
+    g.add(barrow);
+    const hp = walker(A, { vest: 'vest', helmet: 'helmetYellow', ground: () => F });
+    g.add(hp.g);
+    const tH0 = tT + 2.6;
+    const KN = [px - 0.9, pz - 0.8]; // where he kneels, across the pile from the camera
+    A.span(hp.g, tH0, T.trim.end + 2.6);
+    A.span(barrow, tH0, T.trim.end + 2.6);
+    hp.place(0, px - 9, pz + 1.6, 0);
+    hp.drive(tH0, tT + 4.9, [[px - 9, pz + 1.6], [px - 5.5, pz + 0.85], PARK]);
+    hp.drive(tT + 5.0, tT + 5.7, [PARK, [px - 2.3, pz - 0.35], KN]);
+    hp.drive(tT + 7.75, tT + 8.5, [KN, [px - 2.2, pz - 0.5], [px - 3.0, pz + 0.6], PARK]);
+    const tOut = tT + 8.6;
+    hp.drive(tOut, T.trim.end + 2.6, [PARK, [px - 1.6, pz + 1.3], [px + 0.5, pz + 3.2], [px + 5, pz + 4.6], [px + 10, pz + 4.6]], { ease: 'in' });
+    A.each((t) => {
+      if (!barrow.visible) return;
+      const pushing = t < tT + 4.95 || t > tOut;
+      const kneeling = t > tT + 5.7 && t < tT + 7.75;
+      if (pushing) {
+        const ry = hp.g.rotation.y;
+        barrow.position.set(hp.g.position.x + Math.cos(ry) * 0.32, F, hp.g.position.z - Math.sin(ry) * 0.32);
+        barrow.rotation.y = ry;
+      } else {
+        barrow.position.set(PARK[0] + 0.32, F, PARK[1]);
+        barrow.rotation.y = 0;
+      }
+      hp.arms.L = hp.arms.R = pushing ? 0.3 : null;
+      const k = Math.min(1, Math.max(0, (t - tT - 5.7) / 0.25)) * Math.min(1, Math.max(0, (tT + 7.75 - t) / 0.25));
+      if (kneeling) {
+        const toss = 0.5 + 0.6 * Math.abs(Math.sin((t - tClr0) * 7.2));
+        hp.g.pose({ walk: 0, kneel: k, ground: F, armL: 0.9, armR: toss });
+        hp.g.rotation.y = Math.atan2(-(pz - KN[1]), px - KN[0]);
+      } else {
+        hp.g.pose({ kneel: 0, ground: F });
+      }
+      const n = pieces.filter((q) => t > q.t1 + 0.3).length / NCH;
+      rubble.visible = n > 0;
+      rubble.scale.y = 0.3 + 0.7 * n;
+      rubble.position.y = 0.6 * (1 - rubble.scale.y) * 0.9;
+    });
+    // The trimmed heads stand a little above the floor of the pit, to sit inside the cap later.
+    // Their sides are still stained by the soil; the broken top is clean, pale concrete with the
+    // stones of the mix showing in it.
+    const cleanMat = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.9 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8f8a82, roughness: 1 });
+    const sideGeo = new THREE.CylinderGeometry(PILE.r, PILE.r, KEEP, 20);
+    sideGeo.translate(0, KEEP / 2, 0);
+    const topGeo = new THREE.CircleGeometry(PILE.r - 0.004, 24);
+    topGeo.rotateX(-Math.PI / 2);
+    topGeo.translate(0, KEEP + 0.004, 0);
+    const stones = new BoxBatch();
+    for (let i = 0; i < 22; i++) {
       const a = rnd() * 6.283;
-      const rr = 0.45 + rnd() * 0.7;
-      const s = 0.04 + rnd() * 0.04;
-      const c = mesh(new BoxBatch().add(0, s / 2, 0, s * 1.4, s, s, a).build(), world.stubMat);
-      c.position.set(px + Math.cos(a) * rr, F, pz + Math.sin(a) * rr);
-      c.visible = false;
-      g.add(c);
-      const t0 = tCut0 + ((tCut1 - tCut0) * (i + 0.5)) / 12;
-      A.span(c, t0, T.trim.end + 0.3);
-      A.tween(c.position, 'y', t0, t0 + 0.25, F, 'in', F + 0.3);
+      const rr = Math.sqrt(rnd()) * (PILE.r - 0.05);
+      const s = 0.018 + rnd() * 0.022;
+      if (Math.abs(rr - 0.21) < 0.035) continue; // the bars stand there
+      stones.add(Math.cos(a) * rr, KEEP + 0.006, Math.sin(a) * rr, s * 1.3, 0.006, s, rnd() * 3);
     }
-    // the trimmed heads: clean, pale concrete, level with the pit floor
-    const headGeo = new THREE.CircleGeometry(PILE.r + 0.012, 20);
-    headGeo.rotateX(-Math.PI / 2);
-    const first = mesh(headGeo, M.concrete, { pos: [px, F + 0.016, pz], cast: false });
-    g.add(first);
-    A.show(first, tT - 0.6);
-    const hb = new BoxBatch();
-    for (const [x, z] of PILES) hb.add(x, F + 0.014, z, 0.5, 0.004, 0.5);
-    const others = hb.mesh(M.concrete, { cast: false });
-    g.add(others);
-    A.show(others, T.trim.end);
+    const head0 = new THREE.Group();
+    head0.add(mesh(sideGeo, world.stubMat), mesh(topGeo, cleanMat, { cast: false }), stones.mesh(stoneMat, { cast: false }));
+    head0.position.set(px, F, pz);
+    g.add(head0);
+    A.show(head0, tT - 0.6);
+    const others = new THREE.Group();
+    for (const [x, z] of PILES) {
+      if (x === px && z === pz) continue;
+      others.add(mesh(sideGeo, world.stubMat, { pos: [x, F, z] }), mesh(topGeo, cleanMat, { pos: [x, F, z], cast: false }));
+    }
+    const othersM = merged(others);
+    g.add(othersM);
+    A.show(othersM, T.trim.end);
     for (const p of world.piles.slice(1)) A.hide(p.stub, T.trim.end);
     label('ראש הכלונס: בטון חלש', new THREE.Vector3(px - 0.2, F + SH, pz), tT + 0.3, tCut0 + (tCut1 - tCut0) * 0.45);
-    label('בטון חזק ונקי', new THREE.Vector3(px - 0.1, F + 0.03, pz), tCut1 + 0.2, T.trim.end - 0.3);
+    label('בטון חזק ונקי', new THREE.Vector3(px - 0.08, F + KEEP + 0.02, pz + 0.05), tClr1 + 0.2, T.trim.end - 0.2);
+    }
 
     // ---- the pump ------------------------------------------------------------------------------
     const tPu = T.pump.t0;
@@ -824,7 +921,10 @@ export default {
     cam.to(tS, T.start.end - 0.2, { az: -14, el: 32, d: 64, at: [1, -1, 0] });
     cam.to(tPl, tPl + 2.4, { az: -4, el: 52, d: 62, at: [0, -1, 0.5] });
     cam.cut(tT - 0.4, { az: 26, el: 20, d: 7.5, at: [px + 0.2, F + 0.55, pz], fov: 30 });
-    cam.to(tT, T.trim.end - 0.6, { az: 10, el: 30, d: 6.2, at: [px + 0.1, F + 0.4, pz] }, 'lin');
+    cam.to(tT, tT + 4.6, { az: 12, el: 28, d: 6.6, at: [px + 0.1, F + 0.4, pz] }, 'lin');
+    cam.to(tT + 4.7, tT + 5.6, { az: 8, el: 30, d: 7.8, at: [px - 0.7, F + 0.4, pz + 0.1] });
+    // and close on the head that is left: clean concrete, the bars standing out of it
+    cam.to(tT + 7.3, tT + 8.3, { az: 18, el: 40, d: 4.2, at: [px - 0.05, F + 0.2, pz] });
     // the pump from the side: it comes in with its boom folded, lifts it and opens it
     cam.cut(tPu - 0.3, { az: -64, el: 9, d: 30, at: [18.6, 2.8, 1], fov: 30 });
     cam.to(tPu, tPu + 2.2, { az: -70, el: 9, d: 28, at: [18.6, 2.8, -2.5] });

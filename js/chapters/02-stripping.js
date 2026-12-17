@@ -2,10 +2,10 @@
 // excavation on the ground.
 
 import * as THREE from '../vendor/three.module.js';
-import { box, cyl, mound, stretchBox } from '../world/geo.js';
+import { box, cyl, mound, stretchBox, pushedHeap } from '../world/geo.js';
 import { LOT, PIT, YARD_X } from '../world/spec.js';
 import { VEG } from '../world/site.js';
-import { dozer, loader } from '../world/machines.js';
+import { dozer, loader, DOZER_BLADE } from '../world/machines.js';
 import { dumpTruck } from '../world/vehicles.js';
 import { walker, tripod, stake } from '../world/people.js';
 
@@ -22,7 +22,8 @@ const beats = [
   ['next', 'לפי הקווים האלה יחפרו את הבור ליסודות.', { hold: 1 }],
 ];
 
-const BLADE = 2.55; // from the dozer's centre to the edge of its blade
+const BLADE = DOZER_BLADE.edge; // from the dozer's centre to the cutting edge of its blade
+const HEAP = 2.7; // how far ahead of the blade a full heap of soil runs
 
 export default {
   id: 'stripping',
@@ -46,8 +47,9 @@ export default {
     g.add(doz.g);
     world.dozer = doz;
     const xE = YARD_X + BLADE + 0.65; // the dozer's centre at the head of a strip, its blade over the yard's edge
-    const PILE_X = LOT.x0 + 1.9; // the piles stand in a row along the west fence
-    const xW = PILE_X + 1.1 + BLADE; // the dozer stops when its blade is in the foot of the pile
+    // the dozer stops when the heap it pushes is about to reach the west fence, and leaves it there
+    const xW = LOT.x0 + 0.75 + HEAP + BLADE;
+    const PILE_X = xW - BLADE - HEAP / 2; // so the piles stand in a row along the west fence
     const order = Array.from({ length: VEG }, (_, k) => VEG - 1 - k);
     const tD = T.dozer;
     A.show(doz.g, tD.t0 - 0.2);
@@ -69,8 +71,6 @@ export default {
       const strip = veg[i];
       doz.drive(a, b, [[xE, zr(i)], [xW, zr(i)]], { ease: k === 0 ? 'io' : 'lin' });
       A.tween(doz.state, 'blade', a - 0.3, a + 0.1, 0.02);
-      A.tween(doz.state, 'heap', a, a + d.push * 0.6, 1, 'lin', 0);
-      A.set(doz.state, 'heap', b, 0);
       A.tween(doz.state, 'blade', b, b + 0.3, 0.55);
       // the cover is cut back by the blade; a bush goes when the blade reaches it
       A.each((now) => {
@@ -80,19 +80,24 @@ export default {
         strip.cover.visible = now < b;
         for (const bush of strip.bushes) bush.visible = now < a || (now < b && bush.position.x < edge);
       });
-      // the soil piles up against the fence as the blade pushes it there: the pile grows
-      // while the dozer closes in, and the dozer stops at its foot
-      const pile = mound(1.5, 1.25, 1.5, M.soil, 40 + i);
+      // The soil the blade cuts gathers in front of it: a heap that grows all the way along the
+      // strip and rides with the blade. At the end the dozer lifts its blade and backs away, the
+      // heap stays where it is, and the steep side that leaned on the blade slumps.
+      const pile = pushedHeap(HEAP, 1.2, 3.3, M.soil, 40 + i, { back: DOZER_BLADE.back, shift: -HEAP / 2 });
+      pile.rotation.y = Math.PI; // the dozer pushes towards -x
       pile.position.set(PILE_X, 0, zr(i));
       pile.visible = false;
       g.add(pile);
-      const g0 = a + d.push * (k === 0 ? 0.72 : 0.55);
-      A.show(pile, g0);
+      A.show(pile, a + 0.05);
       A.each((now) => {
-        if (now < g0 || now > b) return;
-        const p = (now - g0) / (b - g0);
-        const q = p * p * (3 - 2 * p);
-        pile.scale.set(0.35 + 0.65 * q, 0.02 + 0.98 * q, 0.6 + 0.4 * q);
+        pile.morphTargetInfluences[0] = Math.min(1, Math.max(0, (now - b - 0.3) / 0.5));
+        if (now > b) pile.position.x = PILE_X;
+        if (now < a || now > b) return;
+        const p = Math.min(1, Math.max(0, (xE - doz.g.position.x) / (xE - xW)));
+        const q = Math.sqrt(p);
+        const sx = 0.2 + 0.8 * q;
+        pile.scale.set(sx, 0.1 + 0.9 * q, 0.78 + 0.22 * Math.min(1, p * 4));
+        pile.position.x = doz.g.position.x - BLADE - (sx * HEAP) / 2;
       });
       piles[i] = pile;
       // back to the yard, to the head of the next strip
@@ -255,9 +260,11 @@ export default {
     cam.to(T.what.t0, T.why.end - 0.4, { az: 12, el: 12, d: 30, at: [2, 0.6, 6] });
     cam.to(tD.t0 - 0.3, tD.t0 + 3.0, { az: 24, el: 16, d: 30, at: [16.5, 1.6, 10.5] });
     // ride along the first strip beside the dozer
-    cam.cut(tP - 0.3, { az: 170, el: 15, d: 20, at: [13.5, 1.3, zr(order[0])] });
-    cam.to(tP, tP + first.push, { az: 190, el: 16, d: 23, at: [-9, 1.3, zr(order[0])] });
-    cam.cut(tP + first.push + 0.25, { az: 22, el: 42, d: 78, at: [1, 0, 0] });
+    // the first strip is seen from ahead of the dozer: the blade comes on with the soil heaping
+    // up in front of it, and at the fence it backs away and leaves the heap there
+    cam.cut(tP - 0.3, { az: 254, el: 6, d: 31, at: [xE - 1.5, 1.3, zr(order[0])] });
+    cam.to(tP, tP + first.push, { az: 209, el: 21, d: 10.5, at: [xW - 1.2, 0.9, zr(order[0])] });
+    cam.cut(tP + first.push + 1.05, { az: 22, el: 42, d: 78, at: [1, 0, 0] });
     cam.to(tStripped - 2.5, tStripped + 1.5, { az: 34, el: 30, d: 86, at: [2, 1, 0] });
     cam.to(tL + 1.5, tL + 5.5, { az: -28, el: 22, d: 46, at: [-8, 1.5, 4] });
     cam.to(T.truck.t0 + 1.0, T.truck.t0 + 4.5, { az: -8, el: 18, d: 36, at: [-8, 1.6, 4] });

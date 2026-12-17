@@ -367,3 +367,122 @@ export function stretchBox(x0, y0, z0, x1, y1, z1, mat, opts = {}) {
   m.sync();
   return m;
 }
+
+/**
+ * A curved plate: the outline `pts` ([x, y], in order) is swept along z through `stations`
+ * ([z, dx]: the outline is shifted by dx along x there). The surface faces to the left of the
+ * direction of the outline (an outline that goes up faces +x). Shading is smooth along the
+ * outline and creased at the stations.
+ */
+export function sweep(pts, stations, mat, opts = {}) {
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const n = pts.length;
+  const tang = pts.map((_, j) => {
+    const a = pts[Math.max(0, j - 1)];
+    const b = pts[Math.min(n - 1, j + 1)];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  });
+  const len = [0];
+  for (let j = 1; j < n; j++) len[j] = len[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+  for (let i = 0; i < stations.length - 1; i++) {
+    const [z0, d0] = stations[i];
+    const [z1, d1] = stations[i + 1];
+    const m = (d1 - d0) / (z1 - z0);
+    const put = (j, z, d) => {
+      const [tx, ty] = tang[j];
+      const l = Math.hypot(ty, tx, ty * m);
+      pos.push(pts[j][0] + d, pts[j][1], z);
+      nor.push(ty / l, -tx / l, (-ty * m) / l);
+      uv.push(z, len[j]);
+    };
+    for (let j = 0; j < n - 1; j++) {
+      put(j, z0, d0);
+      put(j + 1, z1, d1);
+      put(j, z1, d1);
+      put(j, z0, d0);
+      put(j + 1, z0, d0);
+      put(j + 1, z1, d1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return mesh(g, mat, opts);
+}
+
+/**
+ * The soil a blade pushes ahead of itself. The blade stands at x = 0 and pushes towards +x; the
+ * heap is `width` wide (along z), `h` high where it leans on the blade and runs out `len` ahead.
+ * `mesh.morphTargetInfluences[0]` from 0 to 1 lets the steep face that leaned on the blade
+ * slump, as it does once the blade is taken away. `back(y)` is the blade's face (x at height y).
+ */
+export function pushedHeap(len, h, width, mat, seed = 1, { back = () => 0, shift = 0 } = {}) {
+  const r = rng(seed);
+  const NU = 22;
+  const NV = 11;
+  const wob = Array.from({ length: 6 }, () => [r() * 6.28, 1 + Math.floor(r() * 5), 0.03 + r() * 0.06]);
+  const noise = (u, k) => wob.reduce((s, [ph, fr, am], i) => s + (i % 2 === k ? am * Math.sin(u * fr * 2.2 + ph) : 0), 0);
+  const A = [];
+  const B = [];
+  const uv = [];
+  const idx = [];
+  const W = width / 2;
+  for (let i = 0; i <= NU; i++) {
+    const u = -1 + (2 * i) / NU;
+    const side = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 3.2)), 0.7); // falls away at both ends
+    const top = h * side * (1 + noise(u, 0));
+    const reach = len * (1 - 0.42 * u * u) * (1 + noise(u, 1)) * (0.25 + 0.75 * side);
+    const z = u * W * (1 + 0.04 * Math.sin(u * 7 + seed));
+    // two rows of the face that leans on the blade, then the rows of the slope ahead
+    const rows = [[0, 0], [0, 0.5]];
+    for (let j = 0; j <= NV; j++) rows.push([j / NV, 1]);
+    rows.forEach(([v, wall], j) => {
+      let x, y, xr, yr;
+      if (j < 2) {
+        y = top * wall * 0.95;
+        x = back(y) + 0.02;
+        // slumped: the foot runs back, the face leans at the slope soil takes by itself
+        yr = y * 0.9;
+        xr = -top * (1.15 - 1.06 * wall);
+      } else {
+        const f = v < 0.12 ? 0.95 + 0.05 * (v / 0.12) : Math.pow(1 - (v - 0.12) / 0.88, 1.15);
+        y = top * f * (1 + 0.5 * noise(u * 2 + v * 5, 0) * (1 - v));
+        x = v === 0 ? back(y) + 0.02 : v * reach;
+        const fr = v < 0.2 ? 0.86 + 0.14 * (v / 0.2) : Math.pow(1 - (v - 0.2) / 0.8, 1.15);
+        yr = top * fr * (1 + 0.5 * noise(u * 2 + v * 5, 0) * (1 - v));
+        xr = v === 0 ? -top * 0.1 : v * reach * 1.04;
+      }
+      if (j === rows.length - 1) y = yr = 0;
+      A.push(x + shift, y, z);
+      B.push(xr + shift, yr, z);
+      uv.push(x, z + y);
+    });
+    if (i < NU) {
+      const R = rows.length;
+      for (let j = 0; j < R - 1; j++) {
+        const a = i * R + j;
+        const b = a + R;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+  }
+  const make = (P) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
+  const g = make(A);
+  const g2 = make(B);
+  g.morphAttributes.position = [g2.attributes.position];
+  g.morphAttributes.normal = [g2.attributes.normal];
+  const m = mesh(g, mat);
+  m.morphTargetInfluences[0] = 0;
+  return m;
+}
