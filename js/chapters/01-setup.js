@@ -210,6 +210,9 @@ export default {
       const band = alongX
         ? stretchBox(r.a[0], FH - 0.32, r.a[1] - th / 2 - 0.006, r.a[0], FH + 0.02, r.a[1] + th / 2 + 0.006, M.fenceBlue)
         : stretchBox(r.a[0] - th / 2 - 0.006, FH - 0.32, r.a[1], r.a[0] + th / 2 + 0.006, FH + 0.02, r.a[1], M.fenceBlue);
+      r.alongX = alongX;
+      r.boxes = [sheet, band];
+      r.posts = [];
       for (const box of [sheet, band]) {
         fence.add(box);
         A.show(box, t0);
@@ -227,11 +230,13 @@ export default {
         // posts stand on the inner side of the sheet
         post.position.set(px + (alongX ? 0 : px > 0 ? -off : off), 0, pz + (alongX ? (pz > 0 ? -off : off) : 0));
         fence.add(post);
+        r.posts.push([post, f]);
         const tp = t0 + f * (t1 - t0);
         A.grow(post, tp - 0.25, tp + 0.05);
       }
     }
     world.fence = fence;
+    world.fenceRuns = runs; // chapter 14 takes them down again
 
     // ---- the gate -----------------------------------------------------------------
     const leaf = () => {
@@ -264,6 +269,7 @@ export default {
     A.drop(gateR, tG + 0.6, tG + 1.3, 2.6);
     // open and close: world.gate.open(t0, t1) / close(t0, t1)
     world.gate = {
+      parts: [gateL, gateR, gatePosts],
       open(t0, t1 = t0 + 1.2) {
         A.tween(gateL.position, 'x', t0, t1, GATE.x0 - 3.0);
         A.tween(gateR.position, 'x', t0, t1, GATE.x1 + 3.0);
@@ -356,6 +362,8 @@ export default {
     label('מבנה יביל', () => office.position.clone().setY(office.position.y + 2.8), liftT + 0.2, T.office2.t0 + 0.3);
     label('משרד מנהל העבודה', new THREE.Vector3(dest.x, 2.9, dest.z), T.office2.t0 + 0.4, T.office2.end - 1.5);
     world.office = office;
+    world.officeDest = dest;
+    world.officeFeet = feetM;
 
     // ---- the sign -------------------------------------------------------------------
     const sign = group([
@@ -364,6 +372,7 @@ export default {
     ]);
     sign.position.set(9.5, 1.15, fz1 + 0.06);
     g.add(sign);
+    world.sign = sign;
     A.drop(sign, T.sign.t0 + 0.2, T.sign.t0 + 0.9, 1.8, 'bounce');
 
     // ---- temporary power and water ------------------------------------------------------

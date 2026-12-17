@@ -13,15 +13,18 @@ import { tree, car } from '../world/env.js';
 import { person, walker } from '../world/people.js';
 import { Mover, run } from '../world/mover.js';
 import { truckDelivery, carry } from '../world/logistics.js';
+import { craneTruck, dumpTruck } from '../world/vehicles.js';
 
 const beats = [
-  ['clear', 'העבודה במגרש נגמרה. מוציאים את הגדר, את המשרד ואת הציוד שנשאר.', { hold: 2 }],
+  ['clear', 'העבודה במגרש נגמרה. מוציאים את הגדר, את המשרד ואת הציוד שנשאר.', { hold: 15.4 }],
   ['pave', 'את החניה ואת השביל מרצפים ב*אבנים משתלבות*: אבני ריצוף שננעלות זו בזו.', { hold: 2.8 }],
   ['sand', 'קודם מפזרים שכבת חול, ומיישרים אותה בסרגל ארוך.', { hold: 6.8 }],
   ['lay', 'על החול מניחים את האבנים, אבן צמודה לאבן, שורה אחרי שורה.', { hold: 2.4 }],
   ['press', 'בסוף מטאטאים חול דק אל הרווחים, ומכבש קטן מהדק את הכול.', { hold: 4.6 }],
-  ['extras', 'בונים חדר אשפה, תולים תיבות דואר, ומקיפים את המגרש בגדר נמוכה עם שער.', { hold: 2.5 }],
-  ['garden', 'מפזרים אדמת גן, ושותלים דשא, שיחים ועצים.', { hold: 3 }],
+  ['extras', 'בונים חדר אשפה, תולים תיבות דואר, ומקיפים את המגרש בגדר נמוכה עם שער.', { hold: 7.2 }],
+  ['soil', 'משאית מביאה *אדמת גן*: אדמה טובה לצמחים. מפזרים אותה סביב הבניין.', { hold: 6.6 }],
+  ['lawn', 'על האדמה פורשים דשא מוכן, שמגיע בגלילים כמו שטיח.', { hold: 7.8 }],
+  ['plants', 'ובסוף שותלים שיחים ועצים.', { hold: 5.2 }],
   ['check', 'לפני שנכנסים, בודקים הכול: את השלד, החשמל, המים, המעלית וכיבוי האש.', { hold: 1.5 }],
   ['permit', 'רק אז העירייה נותנת *אישור אכלוס*: רשות לגור בבניין.', { hold: 2 }],
   // from here on the picture speaks alone
@@ -52,11 +55,208 @@ export default {
     })();
 
     // ---- the site is cleared -----------------------------------------------------------------------
+    // The fence: two workers take the first sheet off its posts and carry it to a truck at the kerb.
+    // After that the sheets come off fast, all round the lot. The office leaves the way it came:
+    // a crane truck lifts it onto its deck and drives away.
     const tC = T.clear.t0;
     const setup = scene.getObjectByName('setup');
-    A.shrink(setup, tC + 1.0, tC + 2.6, 'y', 'io');
-    A.unpop(world.bucket, tC + 1.6, 0.4);
-    A.shrink(world.crane.parts.pad, tC + 2.0, tC + 2.8, 'y');
+    const walk = (x, z) => (z > LOT.z1 ? 0.14 : 0);
+    {
+      const FH = 2.0;
+      const PW = 2.0;                    // the width of one sheet
+      const runs = world.fenceRuns;
+      const [fxA, fzA] = runs[0].b;      // the west corner of the front
+      const cx = fxA + PW / 2;
+      const ZW = fzA + 0.5;              // where the two stand
+      // the truck for the sheets, at the kerb
+      const PX = -12.4;
+      const pT = craneTruck(A, { paint: 'blue' });
+      put(pT.g);
+      pT.place(0, 70, 18.6, 180);
+      const tPin = tC - 2.6;
+      const tR0 = tC + 6.3;              // from here the fence comes down fast
+      const tRa = tR0 + 2.4;             // the front is down
+      const tRb = tR0 + 4.9;             // all of it is down
+      const tPout = tRb + 0.3;
+      A.span(pT.g, tPin, tPout + 3.4);
+      pT.drive(tPin, tC + 1.2, [[70, 18.6], [25, 18.6], [0, 18.3], [PX, 18.0]], { ease: 'out' });
+      pT.drive(tPout, tPout + 3.4, [[PX, 18.0], [-30, 18.4], [-90, 18.6]], { ease: 'in' });
+      // the first sheet
+      const sheet = new THREE.Group();
+      sheet.add(mesh(new BoxBatch().add(0, 0, 0, PW, FH - 0.05, 0.05).build(), M.fence));
+      sheet.add(mesh(new BoxBatch().add(0, FH / 2 - 0.175, 0, PW, 0.34, 0.062).build(), M.fenceBlue));
+      put(sheet);
+      const Y0 = 0.05 + (FH - 0.05) / 2;
+      const tU0 = tC + 0.5;              // they undo the bolts
+      const tW0 = tC + 2.0;              // the sheet is off
+      const tW1 = tW0 + 0.5;             // they walk
+      const tW2 = tW1 + 2.9;             // at the truck
+      const tW3 = tW2 + 0.8;             // the sheet lies on the deck
+      A.span(sheet, tW0, tPout + 3.4);
+      for (const box of runs[0].boxes) A.stretch(box, tW0, tW0 + 0.02, { x0: fxA + PW }, 'lin');
+      const f1 = walker(A, { ground: walk });
+      const f2 = walker(A, { vest: 'blue', ground: walk });
+      for (const w of [f1, f2]) {
+        put(w.g);
+        A.span(w.g, tC - 0.3, tPout);
+      }
+      const HALF = PW / 2 + 0.15;
+      f1.place(0, cx + HALF, ZW, 90);
+      f2.place(0, cx - HALF, ZW, 90);
+      const DX = PX + 1.5;               // where the sheet lies on the deck
+      const route = new THREE.CatmullRomCurve3(
+        [[cx - HALF, ZW], [cx, ZW], [cx + HALF, ZW], [-12.3, 13.9], [-11.6, 15.3], [DX - 0.4, 16.0], [DX + HALF, 16.0]].map(([x, z]) => V(x, 0, z)),
+        false, 'catmullrom', 0.5);
+      const LEN = route.getLength();
+      const dU = HALF / LEN;
+      const pa = V(0, 0, 0);
+      const pb = V(0, 0, 0);
+      const CY = Y0 + 0.14 + 0.12;       // carried just clear of the sidewalk
+      const onDeck = V(DX, 1.3, 18.0 - 0.15);
+      // the stack that grows on the deck
+      const stack = new THREE.Group();
+      stack.add(mesh(new BoxBatch().add(0, 0.5, 0, PW + 0.04, 1.0, FH - 0.03).build(), M.fence));
+      stack.position.set(-(DX - PX), 1.33, -0.15);
+      stack.scale.y = 0.55;
+      stack.visible = false;
+      pT.g.add(stack);
+      A.grow(stack, tR0 + 0.2, tRb, 'y', 'lin');
+      A.each((t) => {
+        if (t < tC - 0.3 || t > tPout + 3.4) return;
+        if (t < tW0) {
+          const k = t > tU0 ? 1 : 0;
+          f1.g.pose({ armL: 1.5 + 0.25 * Math.sin(t * 9) * k, armR: 1.5 - 0.25 * Math.sin(t * 9) * k });
+          f2.g.pose({ armL: 1.5 - 0.25 * Math.sin(t * 9 + 1) * k, armR: 1.5 + 0.25 * Math.sin(t * 9 + 1) * k });
+          return;
+        }
+        if (t < tW3) {
+          // on the way: the two walk one behind the other, the sheet upright between them
+          const u = dU + (1 - 2 * dU) * Math.min(1, Math.max(0, (t - tW1) / (tW2 - tW1)));
+          const e = u * u * (3 - 2 * u) * 0 + u; // even pace
+          route.getPointAt(Math.min(1, e + dU), pa);
+          route.getPointAt(Math.max(0, e - dU), pb);
+          const yaw = Math.atan2(-(pa.z - pb.z), pa.x - pb.x);
+          const k0 = Math.min(1, (t - tW0) / (tW1 - tW0));
+          sheet.position.set((pa.x + pb.x) / 2, Y0 + (CY - Y0) * k0, fzA + ((pa.z + pb.z) / 2 - fzA) * k0);
+          sheet.rotation.set(0, yaw, 0);
+          const k2 = Math.min(1, Math.max(0, (t - tW2) / (tW3 - tW2)));
+          const q2 = k2 * k2 * (3 - 2 * k2);
+          if (k2 > 0) {
+            // ...and over onto the deck
+            sheet.position.lerp(onDeck, q2);
+            sheet.rotation.set((Math.PI / 2) * q2, 0, 0);
+          }
+          const face = (w, p, k) => {
+            w.g.position.set(p.x, walk(p.x, p.z), p.z);
+            const turn = t < tW1 ? Math.PI / 2 + (yaw - Math.PI / 2) * k0 : yaw + (-Math.PI / 2 - yaw) * q2;
+            w.g.rotation.y = turn;
+            w.g.pose({ walk: t >= tW1 && t < tW2 ? (t - tW1) * 5 + k : 0, armL: 0.9 + 0.5 * q2, armR: 0.9 + 0.5 * q2 });
+          };
+          face(f1, pa, 0);
+          face(f2, pb, 1.5);
+          return;
+        }
+        sheet.visible = false; // it rides on the truck, under the stack
+        for (const w of [f1, f2]) {
+          const end = w === f1 ? pa : pb;
+          route.getPointAt(w === f1 ? 1 : 1 - 2 * dU, end);
+          w.g.position.set(end.x, 0.14, end.z);
+          w.g.rotation.y = -Math.PI / 2;
+          w.g.pose({ walk: 0 });
+        }
+      });
+      // the first sheet stays on the deck as the bottom of the stack
+      const first = mesh(new BoxBatch().add(0, 0.03, 0, PW, 0.05, FH - 0.05).build(), M.fence);
+      first.position.set(-(DX - PX), 1.27, -0.15);
+      first.visible = false;
+      pT.g.add(first);
+      A.show(first, tW3);
+      // the rest, fast: one front runs east along the street, the other round the back
+      const down = (r, t0, t1, fromB) => {
+        const [a, b] = fromB ? [r.b, r.a] : [r.a, r.b];
+        const to = r.alongX ? (b[0] > a[0] ? { x0: b[0] } : { x1: b[0] }) : b[1] > a[1] ? { z0: b[1] } : { z1: b[1] };
+        for (const box of r.boxes) {
+          A.stretch(box, t0, t1, to, 'lin');
+          A.hide(box, t1);
+        }
+        for (const [post, f] of r.posts) {
+          const tp = t0 + (fromB ? 1 - f : f) * (t1 - t0);
+          A.shrink(post, tp + 0.05, tp + 0.3);
+        }
+      };
+      down(runs[0], tR0, tRa, true);
+      const rest = runs.slice(1);
+      const total = rest.reduce((s, r) => s + Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]), 0);
+      let acc = 0;
+      for (const r of rest) {
+        const len = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]);
+        down(r, tR0 + (acc / total) * (tRb - tR0), tR0 + ((acc + len) / total) * (tRb - tR0), false);
+        acc += len;
+      }
+      A.unpop(world.sign, tR0 + 1.4, 0.3);
+      const [gateL, gateR, gatePosts] = world.gate.parts;
+      A.unpop(gateL, tRa - 0.2, 0.3);
+      A.unpop(gateR, tRb - 0.3, 0.3);
+      A.shrink(gatePosts, tRb, tRb + 0.3);
+      label('גדר הפח', V(cx, 2.3, fzA), tC + 0.4, tW0);
+
+      // the office
+      const tOin = tC + 5.2;
+      const oPark = [17.9, 7.2];
+      const oT = craneTruck(A, { paint: 'white' });
+      put(oT.g);
+      put(oT.world);
+      world.gate.open(tC + 1.6);
+      oT.place(0, 75, 18.6, 180);
+      oT.drive(tOin, tOin + 3.4, [[75, 18.6], [40, 18.6], [26, 18.4], [19.8, 16.6], [17.9, 12.5], oPark], { ease: 'out' });
+      const tLg = tOin + 3.4;            // the legs go out
+      const tL = tLg + 1.2;              // the office leaves the ground
+      const tOn = tL + 4.0;              // it stands on the deck
+      const tOout = tOn + 1.6;
+      const tOgone = tOout + 6.6;
+      for (const o of [oT.g, oT.world]) A.span(o, tOin, tOgone);
+      oT.drive(tOout, tOout + 3.2, [oPark, [17.9, 12.5], [19.8, 16.6], [27, 18.6]], { reverse: true });
+      oT.drive(tOout + 3.4, tOgone, [[27, 18.6], [0, 18.6], [-70, 18.6]], { ease: 'in' });
+      A.tween(oT.crane, 'legs', tLg, tLg + 0.7, 1, 'io', 0);
+      A.tween(oT.crane, 'on', tLg + 0.1, tL - 0.1, 1, 'io', 0);
+      A.tween(oT.crane, 'on', tOn + 0.1, tOn + 1.1, 0);
+      A.tween(oT.crane, 'legs', tOn + 0.9, tOn + 1.5, 0);
+      const office = world.office;
+      const dest = world.officeDest;
+      const deck = V(-1.55, 1.27, 0);
+      const at = V(oPark[0], deck.y, oPark[1] - deck.x); // on the deck of the parked truck
+      const op = { x: dest.x, y: dest.y, z: dest.z, k: 1 }; // k: 1 on the ground or the hook, 0 on the deck
+      A.set(op, 'k', tOn, 0);
+      A.tween(op, 'y', tL, tL + 1.1, 2.6, 'io', dest.y);
+      A.tween(op, 'x', tL + 0.9, tL + 3.0, at.x, 'io', dest.x);
+      A.tween(op, 'z', tL + 0.9, tL + 3.0, at.z, 'io', dest.z);
+      A.tween(op, 'y', tL + 2.8, tOn, at.y, 'io');
+      A.unpop(world.officeFeet, tL + 1.6, 0.3);
+      A.hide(office, tOgone);
+      const v = V(0, 0, 0);
+      A.each((t) => {
+        if (t < tOin || t > tOgone) return;
+        if (t >= tL) {
+          if (op.k > 0.5) office.position.set(op.x, op.y, op.z);
+          else {
+            oT.g.updateMatrixWorld(true);
+            v.copy(deck);
+            oT.g.localToWorld(v);
+            office.position.copy(v);
+            office.rotation.y = oT.g.rotation.y + Math.PI;
+          }
+        }
+        oT.crane.target.set(office.position.x, office.position.y + 2.6, office.position.z);
+      });
+      label('המשרד', () => office.position.clone().setY(office.position.y + 2.8), tL + 0.2, tOn + 0.6);
+      // what is left goes last
+      A.unpop(world.bucket, tOn + 0.4, 0.4);
+      A.shrink(world.crane.parts.pad, tOn + 0.8, tOn + 1.6, 'y');
+      // (the office is one of the group's children, and it is still on its way out)
+      for (const c of setup.children) if (c !== office && c !== world.fence) A.shrink(c, tOout + 2.6, tOout + 3.8, 'y', 'io');
+      A.hide(setup, tOgone);
+      world.clearT = { tR0, tOin, tL, tOn, tOout, tOgone };
+    }
 
     // ---- the plan of the lot -----------------------------------------------------------------------
     const PV = 0.11;                     // the top of the paving
@@ -358,40 +558,133 @@ export default {
     label('מכבש קטן', () => comp.position.clone().setY(1.25), tD0 + 0.8, tD1 - 0.2);
 
     // ---- the bin room, the mailboxes, the low fence ------------------------------------------------
+    // A truck stands at the kerb with blocks, the two bins and the mailboxes. A helper brings the
+    // first block to the mason, the walls go up and are plastered, a bin is wheeled in, and a third
+    // worker carries the mailboxes to the wall beside the door.
     const tX = T.extras.t0;
-    const bin = new THREE.Group();
+    const stepsY = (x, z) => (z < LAND[3] ? B.y0 : z < 8.7 ? 0.2 : z < 9.0 ? 0.1 : z < LOT.z1 ? PV : 0.14);
+    const EX = 7.0;                      // the truck at the kerb
+    const eT = craneTruck(A, { paint: 'white' });
+    put(eT.g);
+    eT.place(0, 70, 18.6, 180);
+    const tEin = tX - 2.4;
+    const tEout = tX + 10.4;
+    A.span(eT.g, tEin, tEout + 3.4);
+    eT.drive(tEin, tX + 0.6, [[70, 18.6], [30, 18.6], [16, 18.3], [EX, 18.0]], { ease: 'out' });
+    eT.drive(tEout, tEout + 3.4, [[EX, 18.0], [-10, 18.4], [-80, 18.6]], { ease: 'in' });
+    const onDeck = (lx, y, lz) => [EX - lx, y, 18.0 + lz]; // a place on the deck of the parked truck
+    const blockGeo = new BoxBatch().add(0, 0.1, 0, 0.4, 0.2, 0.2).build();
+    const binGeo = () => {
+      const o = new THREE.Group();
+      o.add(mesh(new BoxBatch().add(0, 0.55, 0, 0.75, 1.0, 0.8).build(), M.green));
+      o.add(mesh(new BoxBatch().add(0, 1.08, 0, 0.8, 0.07, 0.86).build(), M.greyDark));
+      o.add(cyl(0.1, 0.06, M.black, { axis: 'z', pos: [-0.3, 0.1, 0.36] }), cyl(0.1, 0.06, M.black, { axis: 'z', pos: [-0.3, 0.1, -0.36] }));
+      return o;
+    };
+    const mailGeo = () => {
+      const o = new THREE.Group();
+      o.add(mesh(new BoxBatch().add(0, 0.31, 0, 1.1, 0.62, 0.14).build(), M.galv));
+      const sl = new BoxBatch();
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) sl.add(-0.43 + i * 0.215, 0.17 + j * 0.3, 0.071, 0.15, 0.03, 0.006);
+      o.add(sl.mesh(M.black, { cast: false }));
+      return o;
+    };
+    // what rides on the deck (until each thing is taken)
+    const cargo = new THREE.Group();
     {
-      const [x0, x1, z0, z1] = BIN;
-      const w = new BoxBatch();
-      const t = 0.12;
-      const h = 2.2;
-      w.span(x0, 0, z0, x1, h, z0 + t).span(x0, 0, z0 + t, x0 + t, h, z1).span(x1 - t, 0, z0 + t, x1, h, z1);
-      w.span(x0 + t, 0, z1 - t, x0 + 0.5, h, z1).span(x1 - 0.5, 0, z1 - t, x1 - t, h, z1).span(x0 + 0.5, 1.95, z1 - t, x1 - 0.5, h, z1);
-      w.span(x0 - 0.1, h, z0 - 0.1, x1 + 0.1, h + 0.12, z1 + 0.1);
-      bin.add(w.mesh(M.plaster));
-      bin.add(mesh(new BoxBatch().span(x0 + t, 0, z0 + t, x1 - t, 0.03, z1).build(), M.concrete, { cast: false }));
-      const body = new BoxBatch();
-      const lid = new BoxBatch();
-      for (const cx of [x0 + 0.85, x1 - 0.85]) {
-        body.add(cx, 0.55, z0 + 0.85, 0.75, 1.0, 0.8);
-        lid.add(cx, 1.08, z0 + 0.85, 0.8, 0.07, 0.86);
-      }
-      bin.add(body.mesh(M.green), lid.mesh(M.greyDark));
+      const b = new BoxBatch();
+      for (let l = 0; l < 4; l++) for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) b.add(-3.2 + (i - 1) * 0.42, 1.38 + l * 0.21, (j - 1.5) * 0.22, 0.4, 0.2, 0.2);
+      cargo.add(b.mesh(M.block));
+      cargo.add(mesh(new BoxBatch().add(-3.2, 1.31, 0, 1.3, 0.1, 1.0).build(), M.wood));
     }
-    put(bin);
-    A.grow(bin, tX + 0.5, tX + 1.5);
-    label('חדר אשפה', V((BIN[0] + BIN[1]) / 2, 2.35, BIN[3]), tX + 1.4, T.extras.end - 0.3);
-    // mailboxes on the wall beside the door
-    const mb = new BoxBatch();
-    const slots = new BoxBatch();
+    eT.g.add(cargo);
+    const rideBin = [binGeo(), binGeo()];
+    rideBin[0].position.set(-1.7, 1.27, 0.45);
+    rideBin[1].position.set(-1.7, 1.27, -0.5);
+    const rideMail = mailGeo();
+    rideMail.position.set(-0.3, 1.27, 0);
+    rideMail.rotation.y = Math.PI / 2;
+    eT.g.add(rideBin[0], rideBin[1], rideMail);
+
+    const [bx0, bx1, bz0, bz1] = BIN;
+    const WT = 0.12;
+    const WH2 = 2.2;
+    const spans = (b, e) => {
+      b.span(bx0 - e, 0, bz0 - e, bx1 + e, WH2, bz0 + WT + e).span(bx0 - e, 0, bz0 + WT, bx0 + WT + e, WH2, bz1 + e).span(bx1 - WT - e, 0, bz0 + WT, bx1 + e, WH2, bz1 + e);
+      b.span(bx0 + WT, 0, bz1 - WT - e, bx0 + 0.5 + e, WH2, bz1 + e).span(bx1 - 0.5 - e, 0, bz1 - WT - e, bx1 - WT, WH2, bz1 + e);
+      return b;
+    };
+    const tWl0 = tX + 3.0;               // the walls go up
+    const tWl1 = tX + 4.6;
+    const binFloor = put(mesh(new BoxBatch().span(bx0 + WT, 0, bz0 + WT, bx1 - WT, 0.03, bz1).build(), M.concrete, { cast: false }));
+    A.show(binFloor, tX + 0.2);
+    const blockWalls = put(spans(new BoxBatch(), 0).mesh(M.block));
+    A.grow(blockWalls, tWl0, tWl1, 'y', 'lin');
+    const plasterWalls = put(spans(new BoxBatch(), 0.012).span(bx0 + 0.5, 1.95, bz1 - WT - 0.012, bx1 - 0.5, WH2, bz1 + 0.012).mesh(M.plaster));
+    A.grow(plasterWalls, tWl1 + 0.1, tWl1 + 0.8, 'y', 'lin');
+    const binRoof = put(mesh(new BoxBatch().span(bx0 - 0.1, WH2, bz0 - 0.1, bx1 + 0.1, WH2 + 0.12, bz1 + 0.1).build(), M.plaster));
+    A.pop(binRoof, tWl1 + 0.8, 0.3);
+    label('חדר אשפה', V((bx0 + bx1) / 2, 2.5, bz1), tWl1 + 1.0, tX + 7.6);
+    // the mason, and the helper with the first block
+    const mason = walker(A, { ground: walk });
+    const helper = walker(A, { vest: 'blue', ground: walk });
+    for (const w of [mason, helper]) put(w.g);
+    A.span(mason.g, tX - 0.4, tEout);
+    A.span(helper.g, tX + 0.6, tEout);
+    mason.place(0, bx0 + 0.3, bz1 + 0.85, 90);
+    const firstBlock = put(mesh(blockGeo, M.block));
+    const take = onDeck(-3.2, 1.6, -1.45); // at the side of the deck, on the sidewalk side
+    firstBlock.position.set(take[0], take[1], take[2] + 0.55);
+    A.show(firstBlock, tX + 0.9);
+    A.hide(firstBlock, tWl0 + 0.3);
+    helper.place(0, take[0], take[2] - 0.2, -90);
+    helper.drive(tX + 0.9, tX + 2.5, [[take[0], take[2] - 0.2], [10.6, 15.0], [bx0 + 0.9, bz1 + 0.9]]);
+    carry(A, helper, firstBlock, tX + 0.9, tX + 2.5, { pos: [bx0 + 0.2, 0, bz1 - 0.06], ry: 0 }, { ahead: 0.38, up: 1.0, arms: 1.0, until: tWl0 + 0.3 });
+    label('בלוק', () => firstBlock.position.clone().add(V(0, 0.4, 0)), tX + 1.2, tX + 2.9);
+    // a bin is wheeled in through the doorway, and the second one follows
+    const bins = [put(binGeo()), put(binGeo())];
+    const tBn0 = tWl1 + 1.1;
+    const tBn1 = tBn0 + 1.9;
+    const binAt = onDeck(-1.7, 0.14, -1.9);
+    bins[0].position.set(binAt[0], binAt[1], binAt[2]);
+    A.show(bins[0], tBn0);
+    A.hide(rideBin[0], tBn0);
+    helper.drive(tWl0, tBn0 - 0.1, [[bx0 + 0.9, bz1 + 0.9], [10.2, 14.8], [binAt[0] + 0.7, binAt[2]]]);
+    helper.drive(tBn0, tBn1, [[binAt[0] + 0.7, binAt[2]], [11.2, 15.2], [12.0, 14.2], [12.0, bz1 + 0.2]]);
+    carry(A, helper, bins[0], tBn0, tBn1, { pos: [bx0 + 0.85, 0.03, bz0 + 0.85], ry: Math.PI / 2 }, { ahead: 0.62, up: 0, arms: 0.6 });
+    helper.drive(tBn1 + 0.4, tBn1 + 1.6, [[12.0, bz1 + 0.2], [11.4, 14.6], [9.6, 16.1]]);
+    bins[1].position.set(bx1 - 0.85, 0.03, bz0 + 0.85);
+    bins[1].rotation.y = Math.PI / 2;
+    A.hide(rideBin[1], tBn1 + 0.6);
+    A.pop(bins[1], tBn1 + 1.0);
+    // the mailboxes, to the wall beside the door
     const mz = B.z1 + 0.04;
-    mb.span(1.45, 1.0, mz, 2.55, 1.62, mz + 0.14);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) slots.add(1.57 + i * 0.215, 1.17 + j * 0.3, mz + 0.141, 0.15, 0.03, 0.006);
-    const mail = new THREE.Group();
-    mail.add(mb.mesh(M.galv), slots.mesh(M.black, { cast: false }));
-    put(mail);
-    A.pop(mail, tX + 2.2);
-    label('תיבות דואר', V(2.0, 1.66, mz + 0.14), tX + 2.6, T.extras.end - 0.3);
+    const mail = put(mailGeo());
+    const mTake = onDeck(-0.3, 1.5, -1.9);
+    mail.position.set(mTake[0], mTake[1], mTake[2]);
+    mail.rotation.y = Math.PI / 2;
+    const postman = walker(A, { vest: 'vestOrange', ground: stepsY });
+    put(postman.g);
+    const tM0 = tX + 1.0;
+    const tM1 = tX + 8.4;
+    A.span(postman.g, tX + 0.6, tEout);
+    A.show(mail, tM0);
+    A.hide(rideMail, tM0);
+    postman.place(0, mTake[0] + 0.5, mTake[2], 180);
+    postman.drive(tM0, tM1, [[mTake[0] + 0.5, mTake[2]], [4.6, 15.2], [3.6, 13.2], [3.6, 9.6], [2.8, 8.3], [2.0, 7.75]], { ease: 'lin' });
+    carry(A, postman, mail, tM0, tM1, { pos: [2.0, 1.0, mz + 0.07], ry: 0 }, { ahead: 0.42, up: 0.9, yaw: Math.PI / 2, arms: 1.0 });
+    postman.drive(tM1 + 0.9, tEout - 0.4, [[2.0, 7.75], [3.4, 9.2], [3.6, 13.0], [5.6, 16.0]]);
+    label('תיבות דואר', V(2.0, 1.72, mz + 0.14), tM1 + 0.4, T.extras.end - 0.3);
+    A.each((t) => {
+      if (t < tX - 0.4 || t > tEout) return;
+      // the mason: on his knees at the corner while the first blocks go in, then he stands back
+      const k = Math.min(1, Math.max(0, (t - (tX + 2.2)) / 0.5)) * (1 - Math.min(1, Math.max(0, (t - tWl1) / 0.5)));
+      if (k > 0) {
+        mason.g.rotation.y = Math.PI / 2;
+        mason.g.pose({ walk: 0, kneel: k, ground: 0.14, armL: 0.9 + 0.3 * Math.sin(t * 8), armR: 0.9 - 0.3 * Math.sin(t * 8) });
+      }
+    });
+    const tFn = tX + 9.4;                // the low fence
     // the low fence: a low wall, and a railing on it
     const wall = new BoxBatch();
     const rail = new BoxBatch();
@@ -418,8 +711,8 @@ export default {
     fenceRun(fx1, fz0, fx1, FZ);
     const lowWall = put(wall.mesh(M.stone));
     const railing = put(rail.mesh(M.steelDark));
-    A.grow(lowWall, tX + 2.8, tX + 3.8);
-    A.drop(railing, tX + 3.8, tX + 4.6, 1.2);
+    A.grow(lowWall, tFn, tFn + 1.0);
+    A.drop(railing, tFn + 1.0, tFn + 1.8, 1.2);
     // the gate of the path: two leaves standing open
     const leafGeo = (() => {
       const b = new BoxBatch();
@@ -436,33 +729,155 @@ export default {
       gate.add(leaf);
     }
     put(gate);
-    A.pop(gate, tX + 4.8);
-    label('גדר ושער', V(PATH[0], RH + 0.1, FZ), tX + 5.0, T.extras.end - 0.3);
+    A.pop(gate, tFn + 2.0);
+    label('גדר ושער', V(PATH[0], RH + 0.1, FZ), tFn + 2.2, T.extras.end - 0.3);
 
     // ---- the garden ----------------------------------------------------------------------------------
-    const tG = T.garden.t0;
+    // A tipper backs in over the parking and tips garden soil at the edge of the garden, and a
+    // gardener rakes it out. Then a truck at the kerb brings rolls of turf and young plants: one
+    // roll is carried in and rolled out, one bush is planted by hand, and the rest follows fast.
+    const tG = T.soil.t0;
+    const tLw = T.lawn.t0;
+    const tPl = T.plants.t0;
+    const ground = (x, z) => (x > GATE.x0 && z < LOT.z1 ? PV : 0);
     const lawnRects = tile(
       [[LOT.x0 + 0.2, GATE.x0, LOT.z0 + 0.2, FZ - 0.1]],
       [[B.x0, B.x1, B.z0, B.z1], [LAND[0], LAND[1], B.z1, PATH[2]], PATH, LINK, BIN],
     );
+    // a layer over the whole garden, which spreads from its east edge
     const layer = (y0, y1, mat) => {
       const b = new BoxBatch();
-      for (const [x0, x1, z0, z1] of lawnRects) b.span(x0 - (LOT.x0 + 0.2), y0, z0, x1 - (LOT.x0 + 0.2), y1, z1);
+      for (const [x0, x1, z0, z1] of lawnRects) b.span(x0 - GATE.x0, y0, z0, x1 - GATE.x0, y1, z1);
       const m = put(b.mesh(mat, { cast: false }));
-      m.position.x = LOT.x0 + 0.2;
+      m.position.x = GATE.x0;
       return m;
     };
-    const earth = layer(0, 0.04, own(M.soilDeep, { color: new THREE.Color(0x6a5140) }));
+    const soilMat = own(M.soilDeep, { color: new THREE.Color(0xb39a84) });
+    const earth = layer(0, 0.04, soilMat);
     const lawn = layer(0.04, 0.075, M.grass);
-    A.grow(earth, tG + 0.4, tG + 2.2, 'x', 'io');
-    A.grow(lawn, tG + 2.4, tG + 4.2, 'x', 'io');
-    label('אדמת גן', V(-13, 0.05, 9.5), tG + 1.2, tG + 2.6);
+    // the tipper
+    const tip = dumpTruck(A, { paint: 'white', body: 'orange', ground });
+    put(tip.g);
+    tip.state.load = 1;
+    const HX = 13.2;                     // the heap of soil
+    const HZ = -3.3;
+    const TE = [17.4, 0.8];              // where the tipper stands to tip, facing south-east
+    const tT0 = tG + 5.4;                // the body goes up
+    const tSp0 = tG + 9.6;               // the soil is raked out
+    const tSp1 = tG + 12.3;
+    A.span(tip.g, tG - 2.4, tT0 + 6.4);
+    tip.place(0, 70, 18.6, 180);
+    tip.drive(tG - 2.4, tG + 0.4, [[70, 18.6], [30, 18.6], [10, 18.6]], { ease: 'out' });
+    tip.drive(tG + 0.7, tG + 5.2, [[10, 18.6], [14.2, 18.3], [16.4, 16.4], [17.4, 13.4], [18.8, 10], [19.6, 7], [19.5, 4.2], [18.8, 2.2], TE], { reverse: true, ease: 'io' });
+    A.tween(tip.state, 'tip', tT0, tT0 + 1.2, 0.85, 'io', 0);
+    A.tween(tip.state, 'load', tT0 + 0.7, tT0 + 1.9, 0, 'lin', 1);
+    A.tween(tip.state, 'tip', tT0 + 2.2, tT0 + 3.0, 0);
+    tip.drive(tT0 + 3.1, tT0 + 6.4, [TE, [18.8, 2.2], [19.6, 4.4], [19.4, 8], [18.2, 12.6], [16.6, 16.2], [11, 18.4], [-20, 18.6], [-80, 18.6]], { ease: 'io' });
+    const soilHeap = mound(1.5, 0.95, 1.35, soilMat, 11);
+    soilHeap.position.set(HX, 0, HZ);
+    put(soilHeap);
+    A.grow(soilHeap, tT0 + 0.7, tT0 + 1.9, 'y', 'lin');
+    A.shrink(soilHeap, tSp0, tSp0 + 2.2, 'y', 'lin');
+    A.show(earth, tSp0);
+    A.tween(earth.scale, 'x', tSp0, tSp1, 1, 'io', 0.0001);
+    label('אדמת גן', V(HX, 1.3, HZ), tT0 + 1.6, tSp0 + 1.4);
+    const raker = walker(A, { ground });
+    put(raker.g);
+    {
+      const rake = new BoxBatch().bar([0.2, 1.15, 0], [1.25, 0.05, 0], 0.03).add(1.25, 0.04, 0, 0.06, 0.06, 0.5);
+      raker.g.add(rake.mesh(M.wood));
+    }
+    A.span(raker.g, tG + 1.0, tLw + 1.0);
+    raker.place(0, 16.4, 12.0, 90);
+    raker.drive(tG + 1.0, tG + 4.4, [[16.4, 12.0], [15.7, 7], [15.5, 4.4], [15.4, 3.0]]);
+    raker.drive(tSp0 - 1.0, tSp0, [[15.4, 3.0], [15.0, 0.6], [14.6, -1.6]]);
+    raker.drive(tSp0 + 0.2, tSp1, [[14.6, -1.6], [13.6, -5.2], [12.4, -1.4], [13.4, 2.0]], { ease: 'lin' });
+    A.each((t) => {
+      if (t < tSp0 || t > tSp1) return;
+      raker.g.pose({ armL: 0.7 + 0.3 * Math.sin(t * 6), armR: 0.7 + 0.3 * Math.sin(t * 6) });
+    });
+
+    // the truck with the turf and the plants, at the kerb
+    const LX = -1.5;
+    const gT = craneTruck(A, { paint: 'white' });
+    put(gT.g);
+    gT.place(0, 70, 18.6, 180);
+    const tGout = tPl + 5.4;
+    A.span(gT.g, tLw + 0.2, tGout + 3.4);
+    gT.drive(tLw + 0.2, tLw + 2.6, [[70, 18.6], [30, 18.6], [10, 18.3], [LX, 18.0]], { ease: 'out' });
+    gT.drive(tGout, tGout + 3.4, [[LX, 18.0], [-20, 18.4], [-90, 18.6]], { ease: 'in' });
+    const rollMat = own(M.grass, { color: new THREE.Color(0xb9c9a0) });
+    const rollGeo = (r) => new THREE.CylinderGeometry(r, r, 0.6, 14).rotateX(Math.PI / 2);
+    {
+      const rolls = new THREE.Group();
+      for (let l = 0; l < 2; l++) for (let i = 0; i < 4 - l; i++) for (let j = 0; j < 3; j++) {
+        const m = mesh(rollGeo(0.2), l || i % 2 ? rollMat : M.grass);
+        m.position.set(-3.5 + i * 0.41 + l * 0.2, 1.47 + l * 0.35, (j - 1) * 0.62);
+        rolls.add(m);
+      }
+      gT.g.add(rolls);
+      for (const [lx, lz, sc] of [[-1.3, 0.5, 0.5], [-0.6, -0.4, 0.45], [0.2, 0.4, 0.5], [-0.5, 0.6, 0.4]]) {
+        const o = tree('bush', sc, Math.floor(rnd() * 900) + 1);
+        o.position.set(lx, 1.45, lz);
+        gT.g.add(o, mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.2, 10), M.black, { pos: [lx, 1.37, lz] }));
+      }
+    }
+    const gardener = walker(A, { vest: 'blue', ground: stepsY });
+    put(gardener.g);
+    A.span(gardener.g, tLw + 2.8, tGout);
+    // one roll: carried in through the gate of the path, and rolled out over the soil
+    const SZ = 11.2;                     // the strip he rolls out
+    const SX0 = 1.0;
+    const SX1 = -3.2;
+    const roll = put(mesh(rollGeo(1), M.grass));
+    roll.scale.set(0.2, 0.2, 1);
+    const rTake = [LX + 3.3, 1.45, 18.0 - 1.75];
+    roll.position.set(...rTake);
+    const tRl0 = tLw + 3.2;
+    const tRl1 = tLw + 6.4;              // he is at the soil
+    const tUn0 = tRl1 + 0.6;             // he rolls it out
+    const tUn1 = tUn0 + 1.8;
+    A.show(roll, tRl0);
+    A.hide(roll, tUn1);
+    gardener.place(0, rTake[0], rTake[2] - 0.45, -90);
+    gardener.drive(tRl0, tRl1, [[rTake[0], rTake[2] - 0.45], [3.2, 14.6], [3.7, 13.2], [3.4, 11.6], [SX0 + 1.05, SZ]]);
+    carry(A, gardener, roll, tRl0, tRl1, { pos: [SX0 - 0.2, 0.24, SZ], ry: 0 }, { ahead: 0.4, up: 0.95, arms: 1.0, until: tUn0 });
+    gardener.drive(tUn0, tUn1, [[SX0 + 0.5, SZ], [SX1 + 0.7, SZ]], { ease: 'lin' });
+    const strip = stretchBox(SX0, 0.04, SZ - 0.3, SX0, 0.078, SZ + 0.3, M.grass, { cast: false });
+    put(strip);
+    A.show(strip, tUn0);
+    A.stretch(strip, tUn0, tUn1, { x0: SX1 }, 'lin');
+    // ...a second strip beside it, and then the whole lawn
+    const strip2 = stretchBox(SX0, 0.04, SZ - 0.9, SX0, 0.078, SZ - 0.3, M.grass, { cast: false });
+    put(strip2);
+    A.show(strip2, tUn1 + 0.1);
+    A.stretch(strip2, tUn1 + 0.1, tUn1 + 0.7, { x0: SX1 }, 'lin');
+    const tLn0 = tUn1 + 0.8;
+    const tLn1 = tLn0 + 2.0;
+    A.show(lawn, tLn0);
+    A.tween(lawn.scale, 'x', tLn0, tLn1, 1, 'io', 0.0001);
+    A.hide(strip, tLn1);
+    A.hide(strip2, tLn1);
+    label('גליל דשא', () => roll.position.clone().add(V(0, 0.45, 0)), tRl0 + 0.5, tUn0);
+    label('דשא', V(-1.0, 0.3, SZ), tUn1 + 0.2, T.lawn.end - 0.3);
+    A.each((t) => {
+      if (t < tUn0 || t > tUn1 + 0.01) return;
+      const k = (t - tUn0) / (tUn1 - tUn0);
+      const r = 0.2 - 0.14 * k;
+      roll.scale.set(r, r, 1);
+      roll.position.set(SX0 + (SX1 - SX0) * k, 0.04 + r, SZ);
+      roll.rotation.set(0, 0, k * 14);
+      gardener.g.pose({ armL: 0.45, armR: 0.45 });
+    });
+
+    // the plants
     const plants = [];
     const plant = (kind, s, x, z) => {
       const o = tree(kind, s, Math.floor(rnd() * 900) + 1);
       o.position.set(x, 0.06, z);
       put(o);
       plants.push([o, x]);
+      return o;
     };
     plant('round', 0.8, -13.0, 4.5);
     plant('olive', 0.9, -13.2, -4.5);
@@ -474,9 +889,30 @@ export default {
     plant('bush', 0.9, 8.4, 12.0);
     for (let x = -14.6; x < 1.5; x += 1.9) plant('bush', 0.8 + rnd() * 0.3, x, FZ - 0.8);
     for (let z = -11; z < 8; z += 2.3) plant('bush', 0.8 + rnd() * 0.3, 13.6, z);
-    for (let z = 9.6; z < 12; z += 1.1) plant('bush', 0.55, 1.6, z);
-    for (const [o, x] of plants) A.pop(o, tG + 4.0 + ((x - LOT.x0) / 30) * 1.6 + rnd() * 0.3, 0.4);
-    label('דשא', V(-5.5, 0.08, 10.4), tG + 4.2, T.garden.end - 0.3);
+    for (const z of [9.6, 11.8]) plant('bush', 0.55, 1.6, z);
+    const tFast = tPl + 3.6;
+    for (const [o, x] of plants) A.pop(o, tFast + ((x - LOT.x0) / 30) * 1.4 + rnd() * 0.3, 0.4);
+    // one bush goes in by hand
+    const bush = tree('bush', 0.55, 412);
+    put(bush);
+    const bTake = [LX + 1.2, 1.4, 18.0 - 1.75];
+    bush.position.set(...bTake);
+    const BP = [1.6, 0.06, 10.7];
+    const tBu0 = tPl + 0.3;
+    const tBu1 = tPl + 2.6;
+    A.show(bush, tBu0);
+    gardener.drive(tUn1 + 0.4, tBu0 - 0.2, [[SX1 + 0.7, SZ], [1.2, 10.9], [2.9, 11.0], [3.5, 12.2], [3.4, 14.4], [bTake[0], bTake[2] - 0.45]]);
+    gardener.drive(tBu0, tBu1, [[bTake[0], bTake[2] - 0.45], [3.0, 14.6], [3.6, 13.1], [3.4, 11.6], [BP[0] + 0.75, BP[2]]]);
+    carry(A, gardener, bush, tBu0, tBu1, { pos: BP, ry: 0 }, { ahead: 0.42, up: 0.75, arms: 1.0 });
+    const kp = { k: 0 };
+    A.tween(kp, 'k', tBu1, tBu1 + 0.4, 1, 'io', 0);
+    A.tween(kp, 'k', tBu1 + 1.3, tBu1 + 1.7, 0);
+    gardener.drive(tBu1 + 1.9, tGout - 0.3, [[BP[0] + 0.75, BP[2]], [3.2, 11.0], [3.6, 12.2], [3.4, 14.4], [LX - 1.6, 16.2]]);
+    A.each(() => {
+      if (kp.k <= 0) return;
+      gardener.g.rotation.y = Math.PI;
+      gardener.g.pose({ walk: 0, kneel: kp.k, ground: PV, armL: 0.8, armR: 0.8 });
+    });
 
     // ---- the inspection, and the permit ----------------------------------------------------------------
     const tCh = T.check.t0;
@@ -492,7 +928,6 @@ export default {
 
     // ---- moving in: cars, people, and the evening ------------------------------------------------------
     const tE = T.evening.t0;
-    const ground = (x, z) => (x > GATE.x0 && z < LOT.z1 ? PV : 0);
     const drive = (colour, t0, t1, bay) => {
       const c = car(colour);
       put(c);
@@ -509,7 +944,6 @@ export default {
     const still = put(car(0xd8d8d4));
     still.position.set(21.5, PV, bayZ(7));
     A.show(still, T.permit.end - 0.1);
-    const stepsY = (x, z) => (z < LAND[3] ? B.y0 : z < 8.7 ? 0.2 : z < 9.0 ? 0.1 : z < LOT.z1 ? PV : 0.14);
     const tenant = (vest, t0, x) => {
       const w = walker(A, { vest, helmet: 'greyDark', trousers: 'jeans', ground: stepsY });
       put(w.g);
@@ -561,8 +995,16 @@ export default {
     });
 
     // ---- the camera -------------------------------------------------------------------------------------
-    cam.cut(tC - 0.2, { az: 30, el: 22, d: 72, at: [4, 3, 1], fov: 30 });
-    cam.to(tC, T.clear.end - 0.3, { az: 22, el: 24, d: 68, at: [4, 3, 1] }, 'lin');
+    {
+      const { tR0, tOin, tOn } = world.clearT;
+      cam.cut(tC - 0.2, { az: 68, el: 17, d: 15, at: [-13.0, 1.1, 14.6], fov: 30 });
+      cam.to(tC, tR0 - 0.2, { az: 62, el: 18, d: 15, at: [-12.4, 1.1, 15.2] }, 'lin');
+      cam.to(tR0, tR0 + 1.1, { az: 56, el: 24, d: 30, at: [-8, 1, 13] });
+      cam.cut(tR0 + 1.3, { az: 28, el: 28, d: 27, at: [19.4, 1.6, 6.4], fov: 30 });
+      cam.to(tR0 + 1.5, tOn + 0.2, { az: 20, el: 26, d: 26, at: [19.4, 1.6, 6.4] }, 'lin');
+      cam.cut(tOn + 0.8, { az: 30, el: 22, d: 72, at: [4, 3, 1], fov: 30 });
+      cam.to(tOn + 1.0, T.clear.end - 0.3, { az: 22, el: 24, d: 68, at: [4, 3, 1] }, 'lin');
+    }
     cam.to(tPv, tPv + 2.2, { az: 34, el: 26, d: 36, at: [19, 1, 8] });
     cam.to(tPv + 2.4, tSd + 0.9, { az: 28, el: 24, d: 30, at: [19.5, 1.2, 7.5] }, 'lin');
     cam.cut(tSd + 1.5, { az: -30, el: 28, d: 13, at: [20.4, 0.4, 11.0], fov: 30 });
@@ -575,10 +1017,25 @@ export default {
     cam.to(tPr, tF - 0.7, { az: -26, el: 28, d: 9.5, at: [BX, 0.3, 12.3] }, 'lin');
     cam.cut(tF - 0.05, { az: 30, el: 32, d: 50, at: [12, 0, 4], fov: 30 });
     cam.to(tF + 0.2, T.press.end - 0.3, { az: 22, el: 32, d: 48, at: [12, 0, 3] }, 'lin');
-    cam.to(tX, tX + 2.0, { az: 8, el: 20, d: 30, at: [7.5, 1.2, 10] });
-    cam.to(tX + 2.2, T.extras.end - 0.3, { az: -8, el: 18, d: 30, at: [5.5, 1.2, 10] }, 'lin');
-    cam.to(tG, tG + 2.4, { az: -36, el: 28, d: 64, at: [-1, 2, 1] });
-    cam.to(tG + 2.6, T.garden.end - 0.3, { az: -26, el: 26, d: 62, at: [-1, 2, 1] }, 'lin');
+    cam.to(tX - 0.2, tX + 1.4, { az: 32, el: 22, d: 17, at: [10.6, 1, 13.8] });
+    cam.to(tX + 1.6, tX + 7.5, { az: 26, el: 22, d: 15, at: [11.2, 1, 13.4] }, 'lin');
+    cam.cut(tX + 7.8, { az: 14, el: 14, d: 9, at: [2.6, 1.3, 8.2], fov: 30 });
+    cam.to(tX + 8.0, tFn - 0.1, { az: 8, el: 14, d: 8.5, at: [2.4, 1.3, 8.0] }, 'lin');
+    cam.cut(tFn, { az: 6, el: 20, d: 30, at: [6.5, 1.2, 10], fov: 30 });
+    cam.to(tFn + 0.2, T.extras.end - 0.6, { az: -8, el: 18, d: 30, at: [5.5, 1.2, 10] }, 'lin');
+    cam.cut(tG - 0.3, { az: 12, el: 36, d: 36, at: [17.5, 1, 5], fov: 30 });
+    cam.to(tG, tT0 - 0.6, { az: 16, el: 32, d: 30, at: [16.5, 1, 1] }, 'lin');
+    cam.to(tT0 - 0.4, tT0 + 0.8, { az: 22, el: 28, d: 21, at: [15.4, 1, -1.2] });
+    cam.to(tT0 + 1.0, T.soil.end - 0.6, { az: 14, el: 30, d: 23, at: [14.6, 1, -1.6] }, 'lin');
+    cam.cut(tLw - 0.3, { az: 44, el: 26, d: 22, at: [2.2, 0.8, 14.4], fov: 30 });
+    cam.to(tLw, tRl0, { az: 40, el: 28, d: 18, at: [1.6, 0.8, 13.4] }, 'lin');
+    cam.to(tRl0 + 0.1, tUn0, { az: 34, el: 30, d: 15, at: [0.6, 0.6, 12.4] }, 'lin');
+    cam.to(tUn0 + 0.1, tLn0, { az: 30, el: 32, d: 14, at: [-0.6, 0.4, 11.8] }, 'lin');
+    cam.to(tLn0 + 0.1, T.lawn.end - 0.6, { az: 22, el: 30, d: 34, at: [-3, 1, 9] });
+    cam.cut(tPl - 0.3, { az: 38, el: 26, d: 13, at: [2.2, 0.8, 13.2], fov: 30 });
+    cam.to(tPl, tFast - 0.2, { az: 30, el: 30, d: 11, at: [2.0, 0.6, 11.6] }, 'lin');
+    cam.cut(tFast, { az: -30, el: 28, d: 64, at: [-1, 2, 1], fov: 30 });
+    cam.to(tFast + 0.2, T.plants.end - 0.3, { az: -24, el: 26, d: 62, at: [-1, 2, 1] }, 'lin');
     cam.to(tCh, tCh + 2.2, { az: -22, el: 16, d: 58, at: [0, 7.5, 2] });
     cam.to(tCh + 2.4, T.permit.end - 0.3, { az: -6, el: 14, d: 54, at: [1, 7, 2] }, 'lin');
     cam.to(tE, tE + 2.4, { az: 20, el: 18, d: 56, at: [6, 4, 5] });

@@ -1,6 +1,6 @@
 # house_building
 
-An animated film, about 25 minutes long (15 chapters, all built), showing how a five-storey apartment
+An animated film, about 26 minutes long (15 chapters, all built), showing how a five-storey apartment
 building is built in Israel (cast-in-place concrete frame, block walls). It
 runs live in the browser with three.js and is served by GitHub Pages from the
 root of `main`. `PLAN.md` (Hebrew) is the plan of the film, chapter by chapter.
@@ -119,6 +119,13 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   follow the frame up. `world.blocks.cut(k, t0, t1, h)` lowers the partitions of a storey for a
   view of its floor. The solar heaters are placed in chapter 13, after the roof is sealed.
 - `A.stretch(box, t0, t1, to, ease)` has no "from": build the box in its starting extent.
+- The site gate slides: its two leaves run along the outside of the fence (`world.gate.open(t)`,
+  `close(t)`). Loads that a truck sets down in the yard go north of the office (z < 0.5), not
+  beside it. The top of the gravel yard is at y = 0.07, the sidewalk at 0.14.
+- Chapter 1 puts on `world` what chapter 14 takes away again: `fenceRuns` (each run with its
+  stretch boxes and posts), `gate.parts`, `sign`, `office`, `officeDest`, `officeFeet`.
+- A truck that only stands at the kerb (z = 18.0, heading 180) leaves the lane free for nothing
+  else: whatever leaves the lot meanwhile turns left to the far lane (z = 22.4).
 - A machine's nose and tail reach past its position: stop it so that its hull, not its centre,
   ends at a wall, a slope or a fence. `node tools/audit.mjs` lists every such contact.
 

@@ -38,7 +38,7 @@ export default {
     const zc = (i) => LOT.z0 + (i + 0.5) * vegWidth;
     // the line the dozer drives along a strip: its blade is wider than a strip, so beside
     // a fence it keeps clear of it
-    const ZR = LOT.z1 - 2.3;
+    const ZR = LOT.z1 - 2.45;
     const zr = (i) => Math.max(-ZR, Math.min(ZR, zc(i)));
 
     // ---- the dozer strips the lot, strip by strip, from the front to the back ----------
