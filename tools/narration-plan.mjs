@@ -20,7 +20,9 @@ const chapters = film.chapters.map(ch => {
     if (!parts.length) return;
     const id = `${String(ch.index).padStart(2,'0')}-${ch.id}-${String(sentences.length + 1).padStart(3,'0')}`;
     const text = parts.map(p => p.text).join(' ');
-    const pronunciation = notes.filter(([word]) => text.includes(word))
+    // Plaster has a prefixed form, but the letters also occur inside "carpet".
+    const plaster = /(?:^|[^\p{L}\p{M}])ב?טיח(?![\p{L}\p{M}])/u;
+    const pronunciation = notes.filter(([word]) => word === 'טיח' ? plaster.test(text) : text.includes(word))
       .filter(([word]) => word !== 'כלונס' || text.replaceAll('כלונסאות','').includes(word));
     sentences.push({ id, file: `${id}.wav`, text, parts, pronunciation });
     parts = [];
