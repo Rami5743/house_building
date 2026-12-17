@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="13" fill="#1d3557"/>
+  <g fill="none" stroke="#ffc928" stroke-linecap="round" stroke-linejoin="round">
+    <!-- mast -->
+    <path d="M22 56V15M29 56V15" stroke-width="3"/>
+    <path d="M22 50l7-7-7-7 7-7-7-7 7-7" stroke-width="1.8"/>
+    <!-- jib, counter-jib and tie rods -->
+    <path d="M8 15h50" stroke-width="3.4"/>
+    <path d="M25.5 5L12 15M25.5 5L52 15M25.5 5v10" stroke-width="1.8"/>
+    <!-- base -->
+    <path d="M15 57h21" stroke-width="3.6"/>
+  </g>
+  <!-- counterweight, hook rope and load -->
+  <rect x="7" y="16" width="9" height="8" rx="1.5" fill="#cfd6dd"/>
+  <path d="M47 16v19" stroke="#e9eef2" stroke-width="1.6"/>
+  <rect x="41" y="35" width="12" height="9" rx="1.5" fill="#e76f51"/>
+</svg>

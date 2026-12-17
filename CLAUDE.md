@@ -78,7 +78,7 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   the concrete) gets `renderOrder` 20 and is depth-tested as usual. A panel must
   stay opaque (reveal it by scaling), or it leaves the opaque pass.
 - The whole of the underground at once is shown as orange shapes with
-  `depthTest: false`, as in the opening.
+  `depthTest: false`.
 - An `A.each` that overrides something another chapter animates must restore
   it when the time is before its own start, or seeking backwards breaks.
 - `T.x.end` is the start of the next beat. A camera move that is followed by a
