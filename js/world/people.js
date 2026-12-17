@@ -7,7 +7,7 @@ import { Mover, run } from './mover.js';
 
 /**
  * A person, 1.75 m tall, facing local +x. Returns a group with
- * `pose({ walk, armL, armR })`: walk is a phase in radians, the arms are
+ * `pose({ walk, armL, armR, kneel, ground })`: walk is a phase in radians, the arms are
  * angles in radians forward from hanging.
  */
 export function person({ vest = 'vest', helmet = 'helmet', trousers = 'jeans' } = {}) {
@@ -30,7 +30,10 @@ export function person({ vest = 'vest', helmet = 'helmet', trousers = 'jeans' } 
   hat.scale.set(1.08, 0.85, 1);
   g.add(hat);
   g.add(cyl(0.16, 0.02, M[helmet], { seg: 14, pos: [0.04, 1.655, 0] }));
-  g.pose = ({ walk = null, armL: aL = null, armR: aR = null } = {}) => {
+  // kneel (0..1): the legs fold back and the body comes down and leans forward. The caller gives the
+  // height of the ground he kneels on (`ground`), since this moves the whole figure.
+  g.pose = ({ walk = null, armL: aL = null, armR: aR = null, kneel = null, ground = 0 } = {}) => {
+
     if (walk !== null) {
       const s = Math.sin(walk) * 0.5;
       legL.rotation.z = s;
@@ -40,6 +43,12 @@ export function person({ vest = 'vest', helmet = 'helmet', trousers = 'jeans' } 
     }
     if (aL !== null) armL.rotation.z = aL;
     if (aR !== null) armR.rotation.z = aR;
+    if (kneel !== null) {
+      if (kneel > 0) legL.rotation.z = legR.rotation.z = -1.3 * kneel;
+      legL.scale.y = legR.scale.y = 1 - 0.38 * kneel; // the thighs are under the body
+      g.position.y = ground - 0.7 * kneel;
+      g.rotation.z = -0.3 * kneel;
+    }
   };
   g.limbs = { legL, legR, armL, armR };
   return g;

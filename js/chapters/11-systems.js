@@ -224,10 +224,11 @@ export default {
         if (t > tEnd) u = 1;
         const side = Array.isArray(sides[0]) ? sides[ci] : sides;
         cur.im.userData.at(u, pt);
-        man.position.set(pt.x + side[0], laying && pt.y < 0.3 ? -0.38 : 0, pt.z + side[1]); // on his knees at the floor
+        man.position.set(pt.x + side[0], 0, pt.z + side[1]);
+        const kneel = laying && pt.y < 0.3 ? 1 : 0; // on his knees at the floor
         man.rotation.y = Math.atan2(side[1], -side[0]); // he faces the pipe
         const reach = 0.75 + Math.min(1.4, pt.y * 1.3);
-        man.pose({ walk: laying ? 0 : u * 9, armL: reach + (laying ? 0.12 * Math.sin(t * 9) : -0.6), armR: reach + (laying ? 0.12 * Math.cos(t * 9) : -0.6) });
+        man.pose({ walk: laying ? 0 : u * 9, armL: reach + (laying ? 0.12 * Math.sin(t * 9) : -0.6), armR: reach + (laying ? 0.12 * Math.cos(t * 9) : -0.6), kneel });
       });
       return tEnd;
     };
@@ -292,11 +293,11 @@ export default {
     const tCh = tEl + 1.2;
     const tRest = tEl + 7.2;
     const D0 = ends[0]; // the socket on the west wall of the living room
-    const groove = stretchBox(D0[0] - 0.02, D0[1] - 0.06, D0[2] - 0.035, D0[0] + 0.012, TOPY, D0[2] + 0.035, new THREE.MeshStandardMaterial({ color: 0x4a4a48, roughness: 1 }));
+    const groove = stretchBox(D0[0] - 0.02, TOPY - 0.02, D0[2] - 0.035, D0[0] + 0.012, TOPY, D0[2] + 0.035, new THREE.MeshStandardMaterial({ color: 0x4a4a48, roughness: 1 }));
     groove.visible = false;
     flat.add(groove);
     A.show(groove, tCh);
-    A.stretch(groove, tCh, tCh + 2.2, { y0: D0[1] - 0.06 }, 'lin', { y0: TOPY - 0.02 });
+    A.stretch(groove, tCh, tCh + 2.2, { y0: D0[1] - 0.06 }, 'lin');
     const drop0 = run([[D0[0], TOPY, D0[2]], [D0[0], D0[1], D0[2]]], 0.028, green);
     layRun(drop0, tCh + 2.6, tCh + 3.8);
     wires.push(drop0, groove);
