@@ -7,13 +7,14 @@ import { BoxBatch, mesh, cyl } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { B } from '../world/spec.js';
 import { CLEAR, slabDeck, slabEdges, slabMesh, slabConcrete, stairConcrete, stairForms, stairRebar } from '../world/structure.js';
-import { person, waterSpray } from '../world/people.js';
+import { person, walker, waterSpray } from '../world/people.js';
+import { truckDelivery, carry } from '../world/logistics.js';
 
 const beats = [
-  ['deck', 'את התקרה יוצקים על *במה* זמנית: תמיכות ברזל, עליהן קורות עץ, ומעליהן לוחות.', { hold: 4 }],
+  ['deck', 'את התקרה יוצקים על *במה* זמנית: תמיכות ברזל, עליהן קורות עץ, ומעליהן לוחות.', { hold: 15.3 }],
   ['edge', 'מסביב סוגרים דפנות בגובה התקרה, וגם סביב הפתחים של המדרגות והמעלית.', { hold: 1 }],
   ['stairs', 'גם המדרגות מבטון. התבנית שלהן עולה באלכסון, עם לוח עומד לכל מדרגה.', { hold: 2.5 }],
-  ['mesh', 'העגורן מרים את הברזל. על הבמה פורסים רשת פלדה תחתונה,', { hold: 3 }],
+  ['mesh', 'העגורן מרים את הברזל. על הבמה פורסים רשת פלדה תחתונה,', { hold: 8.6 }],
   ['pipes', 'עליה מניחים את צינורות החשמל. הם יישארו בתוך הבטון.', { hold: 1 }],
   ['sleeves', '*שרוולים* הם צינורות קצרים שמשאירים בתקרה חור, למים ולביוב.', { hold: 1.2 }],
   ['top', 'ומעל הכול רשת עליונה. הקוצים של העמודים והקירות בולטים דרכה למעלה.', { hold: 1.5 }],
@@ -51,45 +52,147 @@ export default {
 
     // ---- the deck ---------------------------------------------------------------------------------
     const tD = T.deck.t0;
-    // the crane brings a stack of boards and beams
+    // a truck brings the props, the beams and the boards, and sets the pack down beside the building
     const stack = new THREE.Group();
     stack.add(mesh(new BoxBatch().span(-1.22, 0.1, -0.61, 1.22, 0.4, 0.61).build(), M.plywood));
     {
       const tb = new BoxBatch();
       for (const z of [-0.5, 0, 0.5]) tb.span(-1.0, 0, z - 0.05, 1.0, 0.1, z + 0.05);
-      for (let i = 0; i < 6; i++) tb.span(-1.3, 0.4, -0.55 + i * 0.2, 1.3, 0.54, -0.47 + i * 0.2);
+      for (let i = 0; i < 6; i++) tb.span(-2.0, 0.4, -0.55 + i * 0.2, 2.0, 0.54, -0.47 + i * 0.2);
       stack.add(tb.mesh(M.wood));
+      const pb = new BoxBatch();
+      for (let i = 0; i < 7; i++) pb.span(-1.2, 0.56 + (i % 2) * 0.09, -0.56 + i * 0.18, 1.2, 0.64 + (i % 2) * 0.09, -0.48 + i * 0.18);
+      stack.add(pb.mesh(M.galv));
     }
     stack.visible = false;
-    g.add(stack);
-    const SPOT = V(7.6, Y, 4.2);
-    const SH = 0.54;
-    A.show(stack, tD - 4.6);
-    go(tD - 4.5, tD - 2.3, { x: YARD.x, z: YARD.z }, 8);
-    go(tD - 2.3, tD - 1.4, null, SH + SLING);
-    go(tD - 1.2, tD - 0.2, null, 9);
-    go(tD - 0.2, tD + 2.2, { x: SPOT.x, z: SPOT.z }, 9);
-    go(tD + 2.2, tD + 3.2, null, Y + SH + SLING);
-    ride(stack, tD - 1.25, tD + 3.25, YARD, SPOT, SH + SLING);
-    go(tD + 3.4, tD + 4.4, null, 16);
+    const SPOT = V(11.7, 0.012, 4.4);
+    const dl = truckDelivery(A, g, { load: stack, size: [2.6, 0.72, 1.3], tIn: tD - 6.4, tLift: tD - 0.8, dest: [SPOT.x, SPOT.y, SPOT.z] });
+    world.gate.open(tD - 7);
+    world.gate.close(dl.tGone - 0.8);
+
+    // The first bay, by hand: four props, two main beams, the joists, two boards.
+    const tDet = dl.tDown + 0.5;
+    const P = 0.02;
+    const J = 0.14;
+    const G = 0.18;
+    const BT = CLEAR - P - J - G; // the top of a prop
+    const PXS = [8.6, 7.2];
+    const LZ = [4.7, 3.3];
+    const onFloor = (x) => (x <= B.x1 + 0.05 ? Y : 0);
+    const hands = [0, 1, 2, 3].map((i) => {
+      const w = walker(A, { vest: i % 2 ? 'vestOrange' : 'vest', helmet: i > 1 ? 'helmetYellow' : 'helmet', ground: (x) => onFloor(x) });
+      w.g.visible = false;
+      g.add(w.g);
+      A.span(w.g, tDet - 1.2, tD + 99);
+      w.home = [12.6 + (i % 2) * 0.7, 2.4 - (i > 1 ? 1.0 : 0)];
+      w.place(0, w.home[0], w.home[1], 135);
+      w.at = w.home;
+      return w;
+    });
+    const PICKS = [[11.2, 3.5], [12.1, 3.5], [11.3, 5.3], [12.2, 5.3]];
+    const demoParts = [];
+    const part = (o, x, y, z) => {
+      o.position.set(x, y, z);
+      o.visible = false;
+      g.add(o);
+      demoParts.push(o);
+      return o;
+    };
+    /** Walker i fetches `o` from the pack between a and b and sets it at `to`, coming by `via`. */
+    const fetch = (i, o, a, b, via, to, opt) => {
+      const w = hands[i];
+      const pk = PICKS[i];
+      w.drive(a, a + 0.8, [w.at, pk], { ease: 'io' });
+      w.drive(a + 1.0, b, [pk, ...via], { ease: 'io' });
+      A.show(o, a + 0.85);
+      carry(A, w, o, a + 0.9, b, to, opt);
+      w.at = via[via.length - 1];
+    };
+    // the props
+    const propGeo = () => {
+      const sb = new BoxBatch();
+      const split = BT * 0.55;
+      sb.span(-0.04, 0, -0.04, 0.04, split, 0.04);
+      sb.span(-0.028, split, -0.028, 0.028, BT, 0.028);
+      sb.span(-0.09, 0, -0.09, 0.09, 0.015, 0.09);
+      sb.span(-0.08, BT - 0.012, -0.08, 0.08, BT, 0.08);
+      sb.span(-0.06, split - 0.05, -0.06, 0.06, split + 0.05, 0.06);
+      return sb.mesh(M.galv);
+    };
+    let n = 0;
+    for (const z of LZ) {
+      for (const x of PXS) {
+        const o = part(propGeo(), SPOT.x, 0.6, SPOT.z);
+        o.rotation.z = Math.PI / 2;
+        const a = tDet + (n > 1 ? 0.5 : 0) + (n % 2) * 0.25;
+        fetch(n, o, a, a + 3.0, [[10.6, z + 0.9], [x + 0.55, z + 0.5]], { pos: [x, Y, z], ry: 0 }, { ahead: 0.3, up: 0.1, tilt: 0.12 });
+        n++;
+      }
+    }
+    // the main beams, each on a shoulder, lifted onto the heads of the props
+    const tBm = tDet + 3.9;
+    LZ.forEach((z, k) => {
+      const o = part(new BoxBatch().span(-2, 0, -0.05, 2, G, 0.05).mesh(M.wood), SPOT.x, 0.45, SPOT.z);
+      const a = tBm + k * 0.4;
+      const side = k ? -0.75 : 0.75;
+      fetch(k, o, a, a + 2.9, [[10.5, z + side], [8.0, z + side]], { pos: [8, Y + BT, z], ry: Math.PI }, { ahead: 0.1, up: 1.42, arms: 2.6 });
+    });
+    // the joists across them
+    const tJo = tBm + 3.7;
+    const joists = [];
+    for (let x = 6.25; x < 10; x += 0.5) {
+      const o = part(new BoxBatch().span(-0.04, 0, 2.55, 0.04, J, 5.45).mesh(M.wood), x, Y + BT + G, 0);
+      A.drop(o, tJo + joists.length * 0.13, tJo + 0.3 + joists.length * 0.13, 0.5);
+      joists.push(o);
+    }
+    // and two boards on top
+    const tBo = tJo + 1.3;
+    [0, 1].forEach((k) => {
+      const o = part(new BoxBatch().span(-0.61, 0, -1.22, 0.61, P, 1.22).mesh(M.plywood), SPOT.x, 0.2, SPOT.z);
+      const x = 9.39 - k * 1.22;
+      const a = tBo + k * 0.5;
+      fetch(2 + k, o, a, a + 2.9, [[10.6, 6.4], [x, 6.4]], { pos: [x, Y + CLEAR - P, 4.0], ry: Math.PI / 2 }, { ahead: 0.35, up: 1.0, arms: 1.5 });
+    });
+    const tWide = tBo + 4.7;
+    A.each((t) => {
+      if (!hands[0].g.visible) return;
+      // those who have set a prop hold it while the beam comes
+      hands.forEach((w, i) => {
+        if (w.carrying) return;
+        if (i > 1 && t > tBm + 1.0 && t < tJo) w.arms.L = w.arms.R = 1.3;
+        else if (i < 2 && t > tJo - 0.4 && t < tBo + 1) w.arms.L = w.arms.R = 2.4 + 0.2 * Math.sin(t * 6 + i);
+        else w.arms.L = w.arms.R = null;
+      });
+    });
+    for (const w of hands) A.hide(w.g, tWide);
+    for (const o of demoParts) A.hide(o, tWide);
+    label('תמיכה', V(PXS[0], Y + 1.4, LZ[0]), tDet + 3.2, tBm + 2.4);
+    label('קורת עץ', V(8.6, Y + BT + 0.1, LZ[0]), tBm + 3.1, tJo + 1.2);
+    label('לוח', V(8.8, Y + CLEAR + 0.05, 4.0), tBo + 3.0, tWide - 0.1);
 
     const NB = 5;
     const BW = (B.x1 - B.x0) / NB;
     const band = (i) => ({ xa: i === 0 ? -Infinity : B.x0 + i * BW, xb: i === NB - 1 ? Infinity : B.x0 + (i + 1) * BW });
     const deckBands = [];
-    const tD0 = tD + 1.2;
+    const tD0 = tWide + 0.5;
     const tD1 = T.deck.end - 0.9;
-    A.stagger(NB, tD0, tD1, (i, a, b) => {
+    A.stagger(NB, tD0, tD1, (k, a, b) => {
+      const i = NB - 1 - k; // from the east, where the pack is
       const d = slabDeck({ ...band(i), ground: true });
       const props = put(d.steel.mesh(M.galv));
       const timber = put(d.timber.mesh(M.wood));
       const face = put(d.face.mesh(M.plywood));
       const u = b - a;
-      A.grow(props, a, a + 0.3 * u);
-      A.drop(timber, a + 0.28 * u, a + 0.55 * u, 1.4);
-      A.drop(face, a + 0.55 * u, a + 0.85 * u, 1.4);
+      if (k === 0) {
+        // the first band is the bay that was just built, and the rest of it
+        for (const o of [props, timber, face]) A.show(o, tWide);
+      } else {
+        A.grow(props, a, a + 0.3 * u);
+        A.drop(timber, a + 0.28 * u, a + 0.55 * u, 0.4);
+        A.drop(face, a + 0.55 * u, a + 0.85 * u, 0.4);
+      }
       deckBands.push(props, timber, face);
-      if (i === NB - 1) A.hide(stack, a);
+      if (k === NB - 1) A.hide(stack, a);
     }, 0.35);
     // once it stands, the deck is three meshes
     const whole = slabDeck({ ground: true });
@@ -97,9 +200,6 @@ export default {
     const tDeck = T.deck.end - 0.05;
     for (const o of deck) A.show(o, tDeck);
     for (const o of deckBands) A.hide(o, tDeck);
-    label('תמיכות', V(-8.2, Y + 1.3, 8.5), tD + 4.6, T.deck.end - 2.2);
-    label('קורות עץ', V(-6.2, YD - 0.25, 8.8), tD + 5.6, T.deck.end - 1.4);
-    label('לוחות', V(-4.6, YD, 8.4), tD + 6.6, T.deck.end - 0.6);
 
     // ---- the edges ---------------------------------------------------------------------------------
     const tE = T.edge.t0;
@@ -133,27 +233,64 @@ export default {
     }
     bundle.visible = false;
     g.add(bundle);
-    const YARDM = V(19.2, 0, 7.2);
+    // a truck brings the bundle of meshes and sets it down in the yard; the tower crane takes it up in slings
+    const YARDM = V(20.4, 0.012, 3.6);
     const DS = V(5.6, YD, -3.6);
     const BH = 0.28;
-    A.show(bundle, tS + 0.4);
-    go(tS + 0.5, tS + 3.0, { x: YARDM.x, z: YARDM.z }, 8);
-    go(tS + 3.0, tS + 3.8, null, BH + SLING);
-    go(tM - 0.6, tM + 0.4, null, 9.5);
-    go(tM + 0.4, tM + 2.6, { x: DS.x, z: DS.z }, 9.5);
-    go(tM + 2.6, tM + 3.4, null, DS.y + BH + SLING);
-    ride(bundle, tM - 0.65, tM + 3.45, YARDM, DS, BH + SLING);
-    go(tM + 3.6, tM + 4.6, null, 16);
+    const dm = truckDelivery(A, g, { load: bundle, size: [5.0, BH, 2.2], tIn: tM - 8.6, tLift: tM - 3.4, dest: [YARDM.x, YARDM.y, YARDM.z] });
+    world.gate.open(tM - 9.2);
+    world.gate.close(dm.tGone - 0.8);
+    go(tS + 0.5, tS + 3.0, { x: YARDM.x, z: YARDM.z }, 9);
+    go(tM + 0.6, tM + 1.3, null, BH + SLING);
+    go(tM + 1.5, tM + 2.6, null, 9.5);
+    go(tM + 2.6, tM + 4.8, { x: DS.x, z: DS.z }, 9.5);
+    go(tM + 4.8, tM + 5.6, null, DS.y + BH + SLING);
+    ride(bundle, tM + 1.4, tM + 5.65, YARDM, DS, BH + SLING, [2.3, 1.0, BH]);
+    go(tM + 5.8, tM + 6.8, null, 16);
+    label('רשתות פלדה', () => bundle.position.clone().add(V(0, 0.9, 0)), tM + 0.3, tM + 5.4);
+    // two men take the first sheet off the bundle and lay it beside it
+    const tSh = tM + 6.0;
+    const sheet = new THREE.Group();
+    {
+      const sb = new BoxBatch();
+      for (let x = -2.5; x <= 2.51; x += 0.2) sb.add(x, 0, 0, 0.018, 0.018, 2.2);
+      for (let z = -1.1; z <= 1.11; z += 0.2) sb.add(0, 0.018, z, 5.0, 0.018, 0.018);
+      sheet.add(sb.mesh(M.rebar, { cast: false }));
+    }
+    sheet.visible = false;
+    g.add(sheet);
+    const SZ0 = DS.z;
+    const SZ1 = DS.z - 2.35;
+    const layers = [-2.9, 2.9].map((dx, i) => {
+      const w = walker(A, { vest: i ? 'vestOrange' : 'vest', helmet: 'helmetYellow', ground: () => YD + 0.03 });
+      w.g.visible = false;
+      g.add(w.g);
+      A.span(w.g, tM + 5.2, tSh + 3.6);
+      const x = DS.x + dx;
+      w.place(0, x, SZ0 + 1.6, 90);
+      w.drive(tSh - 0.7, tSh, [[x, SZ0 + 1.6], [x, SZ0]], { ease: 'io' });
+      w.drive(tSh + 0.5, tSh + 2.5, [[x, SZ0], [x, SZ1]], { ease: 'io' });
+      return w;
+    });
+    A.span(sheet, tSh + 0.2, T.mesh.end - 0.5);
+    A.each((t) => {
+      if (t < tSh - 1 || t > tSh + 4) return;
+      const z = layers[0].g.position.z;
+      const up = t < tSh + 0.5 ? (t - tSh - 0.2) / 0.3 : t > tSh + 2.5 ? 1 - (t - tSh - 2.5) / 0.4 : 1;
+      const k = Math.min(1, Math.max(0, up));
+      sheet.position.set(DS.x, YD + 0.04 + (t < tSh + 0.5 ? BH : 0) * (1 - k) + 0.85 * k, z);
+      for (const w of layers) w.arms.L = w.arms.R = t > tSh && t < tSh + 2.9 ? 0.5 + 0.5 * k : null;
+    });
     const layer = (y, t0, t1) => {
       const out = [];
       A.stagger(NB, t0, t1, (i, a, b) => {
         const m = put(slabMesh(y, band(i)).mesh(M.rebar, { cast: false }), Y);
-        A.drop(m, a, a + Math.min(0.8, b - a), 1.2);
+        A.drop(m, a, a + Math.min(0.8, b - a), 0.5);
         out.push(m);
       }, 0.5);
       return out;
     };
-    const lower = layer(CLEAR + 0.03, tM + 3.6, T.mesh.end - 0.5);
+    const lower = layer(CLEAR + 0.03, tSh + 3.4, T.mesh.end - 0.5);
     label('רשת תחתונה', V(-8.4, YD + 0.05, 6.0), T.mesh.end - 2.6, T.mesh.end - 0.3);
     // the crew on the deck
     const crew = [[-6.5, -3.2, 0.4], [-1.6, -5.0, 2.4], [4.0, -1.2, 4.2]].map(([x, z, ry], i) => {
@@ -161,7 +298,7 @@ export default {
       p.position.set(x, YD + 0.03, z);
       p.rotation.y = ry;
       g.add(p);
-      A.span(p, tM + 3.4, T.pour.t0 + 1.2);
+      A.span(p, tSh + 3.6, T.pour.t0 + 1.2);
       return p;
     });
     A.each((t) => {
@@ -343,16 +480,20 @@ export default {
     world.storeys = [{ k: 0, deck, stairForm: sForm, slab, stairs, mat: slabMat, sleeves }];
 
     // ---- the camera ------------------------------------------------------------------------------------
-    cam.cut(tD - 0.3, { az: 30, el: 22, d: 50, at: [6, 3, 2], fov: 30 });
-    cam.to(tD, tD + 3.0, { az: 24, el: 22, d: 46, at: [5, 3, 2] }, 'lin');
-    cam.to(tD + 3.2, tD + 6.0, { az: -30, el: 17, d: 22, at: [-6.5, 2.4, 5.5] });
-    cam.to(tD + 6.2, T.deck.end - 0.3, { az: -16, el: 26, d: 48, at: [0, 2.5, 1] });
+    cam.cut(tD - 0.3, { az: 30, el: 22, d: 40, at: [12, 2, 4], fov: 30 });
+    cam.to(tD, tDet - 0.4, { az: 24, el: 22, d: 34, at: [12, 1.6, 4.4] }, 'lin');
+    cam.to(tDet - 0.2, tDet + 2.2, { az: 28, el: 20, d: 16, at: [9.4, Y + 1.3, 4.2] });
+    cam.to(tDet + 2.4, tWide - 0.6, { az: 16, el: 16, d: 14.5, at: [8.6, Y + 1.5, 4.2] }, 'lin');
+    cam.cut(tWide - 0.3, { az: -4, el: 24, d: 48, at: [1, 2.5, 1], fov: 30 });
+    cam.to(tWide, T.deck.end - 0.3, { az: -16, el: 26, d: 48, at: [0, 2.5, 1] }, 'lin');
     cam.to(tE, T.edge.end - 0.6, { az: 6, el: 34, d: 42, at: [0, 3, 1.5] });
     cam.cut(tS - 0.3, { az: -14, el: 60, d: 17, at: [-1.4, Y + 1.5, 4.9], fov: 30 });
     cam.to(tS, T.stairs.end - 0.6, { az: -4, el: 64, d: 16, at: [-1.4, Y + 1.5, 4.9] }, 'lin');
-    cam.cut(tM - 0.3, { az: 34, el: 24, d: 54, at: [6, 4.5, 0], fov: 30 });
-    cam.to(tM, tM + 3.4, { az: 28, el: 28, d: 50, at: [4, 4, 0] }, 'lin');
-    cam.to(tM + 3.6, T.mesh.end - 0.3, { az: 10, el: 34, d: 40, at: [0, 3.2, 0] });
+    cam.cut(tM - 0.3, { az: 36, el: 24, d: 36, at: [15, 2.5, 3], fov: 30 });
+    cam.to(tM, tM + 2.6, { az: 30, el: 24, d: 40, at: [13, 4, 2] }, 'lin');
+    cam.to(tM + 2.8, tM + 5.4, { az: 20, el: 30, d: 30, at: [5.6, 4.2, -3] });
+    cam.to(tM + 5.6, tSh + 3.2, { az: 12, el: 32, d: 19, at: [5.4, 3.6, -4.2] }, 'lin');
+    cam.to(tSh + 3.4, T.mesh.end - 0.3, { az: 10, el: 34, d: 40, at: [0, 3.2, 0] });
     cam.to(tPi, tPi + 2.2, { az: -20, el: 40, d: 22, at: [-4.6, 3.1, -2.6] });
     cam.to(tPi + 2.4, T.pipes.end - 0.2, { az: -14, el: 40, d: 20, at: [-4.6, 3.1, -2.6] }, 'lin');
     cam.to(tSl, tSl + 1.8, { az: -8, el: 34, d: 11, at: [-4.9, 3.2, -4.2] });

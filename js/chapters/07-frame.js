@@ -254,7 +254,7 @@ export default {
     go(tCol - 0.3, tCol + 0.7, null, 3.0 + CAGE + SLING);
     go(tCol + 0.7, tCol + 3.2, { x: cx, z: cz }, 3.0 + CAGE + SLING);
     go(tCol + 3.2, tCol + 4.6, null, Y + CAGE + SLING);
-    ride(cage, tCol - 0.35, tCol + 4.65, YARD, V(cx, Y, cz), CAGE + SLING);
+    ride(cage, tCol - 0.35, tCol + 4.65, YARD, V(cx, Y, cz), CAGE + SLING, [csx / 2, csz / 2, CAGE]);
     go(tCol + 4.9, tCol + 5.8, null, 11);
     label('כלוב פלדה', () => cage.position.clone().add(V(0.5, 2.6, 0)), tCol + 1.0, T.col.end);
     const tCf = T.colform.t0;

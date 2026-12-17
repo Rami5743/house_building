@@ -202,7 +202,17 @@ export function towerCrane(A, { x = 0, z = 0, sections = 9, jib = 36 } = {}) {
     m.cs = { slew, r, hook: hook === undefined ? cs.hook : hook, t: t1 };
   };
   /** `obj` rides on the hook between t0 and t1: before, it stands at `from`, after at `to`. dy: its origin below the hook. */
-  m.ride = (obj, t0, t1, from, to, dy) => {
+  m.ride = (obj, t0, t1, from, to, dy, sling = null) => {
+    if (sling) {
+      // four legs from the corners of the load ([half x, half z, height of the corners]) up to the hook
+      const [hx, hz, top] = sling;
+      const sb = new BoxBatch();
+      for (const ux of [-1, 1]) for (const uz of [-1, 1]) sb.bar([ux * hx, top, uz * hz], [0, dy - 0.05, 0], 0.022);
+      const sm2 = mesh(sb.build(), M.black, { cast: false });
+      sm2.visible = false;
+      obj.add(sm2);
+      A.span(sm2, t0, t1);
+    }
     A.each((t) => {
       if (t < t0) obj.position.copy(from);
       else if (t <= t1) obj.position.set(m.hook.x, m.hook.y - dy, m.hook.z);
