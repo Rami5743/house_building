@@ -3,6 +3,7 @@
 //
 //   node tools/video.mjs --out film.mp4 [--frames DIR] [--fps 24] [--w 1280 --h 720]
 //                        [--workers 4] [--from 0 --to END] [--crf 24] [--keep]
+//                        [--audio narrated-track.wav]
 //
 // Frames are written to --frames (default: a folder beside the output) and
 // are reused if they are already there, so an interrupted export can go on.
@@ -28,6 +29,11 @@ const H = Number(arg('h', 720));
 const FPS = Number(arg('fps', 24));
 const WORKERS = Number(arg('workers', 4));
 const out = resolve(arg('out', 'film.mp4'));
+const audioArg = arg('audio', null);
+if (audioArg && (typeof audioArg !== 'string' || !existsSync(resolve(audioArg)))) {
+  throw new Error('--audio must name an existing narration track');
+}
+const audio = audioArg ? resolve(audioArg) : null;
 const dir = resolve(arg('frames', out.replace(/\.\w+$/, '') + '-frames'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json' };
 
@@ -90,6 +96,8 @@ server.close();
 
 execFileSync('ffmpeg', [
   '-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(dir, 'f%06d.jpg'),
+  ...(audio ? ['-ss', String(from), '-i', audio, '-map', '0:v:0', '-map', '1:a:0',
+    '-c:a', 'aac', '-b:a', '128k', '-af', 'apad', '-shortest'] : []),
   '-c:v', 'libx264', '-preset', 'slow', '-crf', String(arg('crf', 24)), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out,
 ], { stdio: 'inherit' });
 if (!arg('keep')) await rm(dir, { recursive: true });
