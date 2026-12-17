@@ -85,6 +85,11 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
   stay opaque (reveal it by scaling), or it leaves the opaque pass.
 - The whole of the underground at once is shown as orange shapes with
   `depthTest: false`.
+- While something is drawn through the walls of the building with `depthTest: false` (the risers and
+  the lift in chapter 11) the camera stands still and only zooms (`fov`), and views change by a cut:
+  drawn over the facade, such shapes seem to slide across it when the camera goes round.
+- Chapter 3's `A.each` owns the visibility of the lime stakes. `world.lime.since[i]` is the time
+  stake i is set, and no stake shows before it.
 - An `A.each` that overrides something another chapter animates must restore
   it when the time is before its own start, or seeking backwards breaks.
 - `T.x.end` is the start of the next beat. A camera move that is followed by a

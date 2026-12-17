@@ -212,6 +212,7 @@ export default {
     const lime = new THREE.MeshStandardMaterial({ color: 0xf4f3ee, roughness: 1 });
     const lines = [];
     const stakes = [];
+    const since = [];
     const lens = [];
     for (let i = 0; i < outline.length - 1; i++) lens.push(Math.hypot(outline[i + 1][0] - outline[i][0], outline[i + 1][1] - outline[i][1]));
     const sum = lens.reduce((s, v) => s + v, 0);
@@ -250,8 +251,10 @@ export default {
       g.add(s);
       A.pop(s, b - 0.1);
       stakes.push(s);
+      since.push(b - 0.1);
     }
-    world.lime = { lines, stakes }; // in the order of the outline, for the excavation to remove
+    // in the order of the outline, for the excavation to remove (`since`: when each stake is set)
+    world.lime = { lines, stakes, since };
     label('סימון בסיד', new THREE.Vector3(top.x0 + 6, 0.2, top.z1), tL0 + 2.2, tM.end);
 
     // ---- the camera --------------------------------------------------------------------------

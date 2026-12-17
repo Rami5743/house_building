@@ -184,7 +184,13 @@ export default {
       // when he is done he sets the breaker down beside him
       const away = Math.min(1, Math.max(0, (t - tCut1 - 0.3) / 0.5));
       const e = away * away * (3 - 2 * away);
-      breaker.position.set(px + 0.14 + 0.95 * e, F + top * (1 - e) + (on ? Math.abs(Math.sin(t * 55)) * 0.03 : 0.03 * (1 - e)), pz + 0.12 + 0.3 * e);
+      // (he lays it on the ground behind him, away from the camera, so the clean head is seen)
+      breaker.position.set(
+        px + 0.14 + 0.36 * e,
+        F + top * (1 - e) + 0.09 * e + (on ? Math.abs(Math.sin(t * 55)) * 0.03 : 0.03 * (1 - e)) + Math.sin(e * Math.PI) * 0.35,
+        pz + 0.12 - 0.74 * e,
+      );
+      breaker.rotation.z = -0.16 - (Math.PI / 2 - 0.16) * e;
       const arm = (0.75 - (SH - top) * 0.9) * (1 - e) + 0.12 * e;
       trimmer.pose({ armL: arm, armR: arm });
       trimmer.rotation.y = Math.PI - 0.6 * e;

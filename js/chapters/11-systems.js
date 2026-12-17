@@ -432,11 +432,12 @@ export default {
 
     // ---- the camera ----------------------------------------------------------------------------------------
     cam.cut(tA - 0.3, { az: -40, el: 14, d: 80, at: [1, 8, 0], fov: 30 });
-    cam.to(tA, T.intro.end - 0.3, { az: -28, el: 14, d: 76, at: [1, 8, 0] }, 'lin');
-    cam.to(tSh, tSh + 2.2, { az: -20, el: 18, d: 60, at: [0, 8, -1] });
-    cam.to(tSh + 2.4, T.shaft.end - 0.2, { az: -14, el: 18, d: 58, at: [0, 8, -1] }, 'lin');
-    cam.to(tFl, tFl + 3.0, { az: -30, el: 16, d: 70, at: [0, 6, 2] });
-    cam.to(tFl + 3.2, T.flow.end - 0.9, { az: 16, el: 20, d: 66, at: [1, 5, 4] });
+    // While pipes are drawn through the walls the camera stands still and only zooms: drawn over
+    // the facade, they would seem to slide across it if the camera went round the building.
+    cam.to(tA, T.intro.end - 0.3, { az: -22, el: 17, d: 62, at: [0, 8, -1] });
+    cam.to(tSh + 0.3, T.shaft.end - 0.2, { fov: 25 }, 'lin');
+    cam.cut(tFl - 0.3, { az: 14, el: 27, d: 70, at: [1.2, 5.2, 4.5], fov: 31 });
+    cam.to(tFl, T.flow.end - 0.9, { fov: 27 }, 'lin');
     cam.cut(tW - 0.7, { az: -8, el: 34, d: 60, at: [0, 7, 1], fov: 30 });
     cam.to(tW - 0.6, tW + 1.6, { az: -12, el: 60, d: 10.5, at: [-4.0, FY + 0.3, -2.5] });
     cam.to(tW + 1.8, tW + 8.6, { az: -4, el: 60, d: 10, at: [-4.0, FY + 0.3, -2.5] }, 'lin');
@@ -449,9 +450,8 @@ export default {
     cam.to(tRest + 1.7, T.electric.end - 0.3, { az: 14, el: 48, d: 27, at: [-5.2, FY + 1.2, 0] }, 'lin');
     cam.to(tAc, tAc + 2.0, { az: 34, el: 36, d: 14, at: [-8.9, FY + 1.3, 5.0] });
     cam.to(tAc + 2.2, T.ac.end - 0.6, { az: 28, el: 34, d: 14, at: [-8.9, FY + 1.3, 5.2] }, 'lin');
-    cam.cut(tLf - 0.3, { az: 24, el: 6, d: 52, at: [1.4, 8.5, 5.6], fov: 30 });
-    cam.to(tLf, T.lift.end - 0.3, { az: 16, el: 6, d: 48, at: [1.4, 8.5, 5.6] }, 'lin');
-    cam.to(tL2, tLe - 0.4, { az: 8, el: 8, d: 46, at: [1.4, 9, 5.6] }, 'lin');
+    cam.cut(tLf - 0.3, { az: 16, el: 6, d: 50, at: [1.4, 8.6, 5.6], fov: 32 });
+    cam.to(tLf, tLe - 0.4, { fov: 27 }, 'lin');
     cam.cut(tGr - 0.6, { az: 20, el: 30, d: 60, at: [2, 6, 2], fov: 30 });
     cam.to(tGr - 0.5, tGr + 1.6, { az: 26, el: 52, d: 21, at: [2.6, Y + 0.6, 3.6] });
     cam.to(tGr + 1.8, T.ground.end - 0.5, { az: 18, el: 54, d: 19, at: [2.6, Y + 0.6, 3.6] }, 'lin');

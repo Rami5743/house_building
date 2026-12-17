@@ -282,7 +282,7 @@ export default {
     });
 
     // the soil goes, and the lime lines on it go with it
-    const { lines, stakes } = world.lime;
+    const { lines, stakes, since } = world.lime;
     const base = lines.map((l) => ({ ...l.s }));
     let cutLines = false;
     A.each((now) => {
@@ -296,12 +296,14 @@ export default {
             l.sync();
             l.visible = true;
           });
-          for (const st of stakes) st.visible = true;
           cutLines = false;
         }
         // the four stakes round the ramp stand where the machines drive: they are pulled out
         // before the machines come
-        for (const i of [4, 5, 6, 7]) stakes[i].visible = now < tS - 0.4;
+        // (and no stake stands before the surveyor's helper has set it)
+        stakes.forEach((st, i) => {
+          st.visible = now >= since[i] && (i < 4 || now < tS - 0.4);
+        });
         return;
       }
       cutLines = true;
