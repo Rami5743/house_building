@@ -61,11 +61,11 @@ export default {
     // the mobile crane
     const mc = mobileCrane(A, {});
     g.add(mc.g);
-    const MC = [18.6, 0];
+    const MC = [17.3, 0]; // its outriggers reach 2.9 m to each side: clear of the office
     world.gate.open(tA - 0.8);
     A.show(mc.g, tA - 0.4);
     mc.place(0, 60, 18.6, 180);
-    mc.drive(tA - 0.4, tA + 4.2, [[60, 18.6], [30, 18.5], [22.5, 17.2], [19.6, 13.5], [19.2, 7], MC], { ease: 'io' });
+    mc.drive(tA - 0.4, tA + 4.2, [[60, 18.6], [30, 18.5], [22.5, 17.2], [18.4, 13.6], [17.4, 8], [17.3, 3], MC], { ease: 'io' });
     A.tween(mc.crane, 'legs', tA + 4.3, tA + 5.4, 1, 'io', 0);
     label('מנוף נייד', () => mc.g.position.clone().add(V(0, 4.6, 0)), T.mobile.t0 + 0.2, T.mobile.t0 + 4);
     const tMo = T.mobile.t0;
@@ -80,7 +80,8 @@ export default {
     const cM = (T.mobile.end - 0.6 - (tMo + 1.2)) / mastParts.length;
     mastParts.forEach((p, i) => {
       const home = p.position.clone();
-      const G = i === 0 ? V(3.4, 0, 3.6) : V(7.25, 0, -1.4 + 1.85 * (i - 1)); // in the crane's frame
+      // in the crane's frame: two rows, so that none stands where the office is
+      const G = i === 0 ? V(3.4, 0, 3.6) : i <= 6 ? V(7.25, 0, -1.4 + 1.85 * (i - 1)) : V(5.5, 0, -1.4 + 1.85 * (i - 7));
       const a = tMo + 1.2 + i * cM;
       const top = i === 0 ? 0.9 : 3.0;
       p.position.set(G.x, 0, G.z);
@@ -214,7 +215,7 @@ export default {
     const tRe = T.reach.t0;
     A.tween(mc.crane, 'on', tRe - 0.4, tRe + 2.0, 0);
     A.tween(mc.crane, 'legs', tRe + 2.0, tRe + 2.8, 0);
-    mc.drive(tRe + 2.9, tRe + 6.2, [MC, [19.2, 7], [19.6, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    mc.drive(tRe + 2.9, tRe + 6.2, [MC, [17.3, 3], [17.4, 8], [18.4, 13.6], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     mc.drive(tRe + 6.3, tRe + 9.5, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(mc.g, tRe + 9.5);
     world.gate.close(tRe + 8);
@@ -457,7 +458,7 @@ export default {
       return pg;
     };
     // a truck brings a pile of panels and sets it down in the yard
-    const PILE = [20.6, 3.45];
+    const PILE = [21.6, -2.3]; // in the yard north of the office
     const pile = new THREE.Group();
     for (let i = 0; i < 4; i++) {
       const q = bigPanel();
@@ -466,7 +467,7 @@ export default {
       pile.add(q);
     }
     pile.visible = false;
-    const dl = truckDelivery(A, g, { load: pile, size: [WL, 0.66, WH], tIn: tW - 8.6, tLift: tW - 3.2, dest: [PILE[0], 0.012, PILE[1]] });
+    const dl = truckDelivery(A, g, { load: pile, size: [WL, 0.66, WH], tIn: tW - 8.6, tLift: tW - 3.2, dest: [PILE[0], 0.012, PILE[1]], park: [17.0, 2.6] });
     world.gate.open(tW - 9.2);
     world.gate.close(dl.tGone - 0.8);
     const topOne = pile.children[3];

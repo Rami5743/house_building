@@ -13,7 +13,7 @@ import { craneTruck } from './vehicles.js';
  * tLift is the moment the load leaves the deck; it is down at the returned `tDown`.
  * The gate must be open from tIn to the returned `tGone`.
  */
-export function truckDelivery(A, g, { load, size = [1, 1, 1], tIn, tLift, dest, park = [16.0, 6.9], yaw = 0, hold = 0, paint = 'white' }) {
+export function truckDelivery(A, g, { load, size = [1, 1, 1], tIn, tLift, dest, park = [16.5, 6.9], yaw = 0, hold = 0, paint = 'white' }) {
   const M = mats();
   const truck = craneTruck(A, { paint });
   g.add(truck.g, truck.world);

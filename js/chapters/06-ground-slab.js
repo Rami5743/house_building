@@ -97,14 +97,14 @@ export default {
       A.tween(ld.state, 'load', tc + 0.5, tc + 0.8, 1, 'lin', 0);
       A.tween(ld.state, 'tilt', tc + 0.55, tc + 0.9, 0.5);
       heapTo(tc + 0.5, tc + 0.9, 1 - (i + 1) / (N + 2) + 0.001);
-      ld.drive(tc + 0.9, tc + 1.5, [S, [18.8, -1.0], [19.7, 0.8]], { reverse: true });
+      ld.drive(tc + 0.9, tc + 1.5, [S, [18.8, -1.0], [18.6, 0.2]], { reverse: true });
       A.tween(ld.state, 'lift', tc + 1.0, tc + 1.9, 0.45);
       if (i === N - 1) {
         // the last load of this part goes deep into the building, in the first jump
-        ld.drive(tc + 1.55, tW1, [[19.7, 0.8], [18.3, -2.4], [16.6, LANE + 0.1], [15.5, LANE]]);
+        ld.drive(tc + 1.55, tW1, [[18.6, 0.2], [18.3, -2.4], [16.6, LANE + 0.1], [15.5, LANE]]);
         break;
       }
-      ld.drive(tc + 1.55, tc + 2.3, i < 2 ? [[19.7, 0.8], [18.3, -2.4], [16.7, -4.3], D] : [[19.7, 0.8], [18.3, -2.4], [16.2, LANE], [14.5, LANE], D2]);
+      ld.drive(tc + 1.55, tc + 2.3, i < 2 ? [[18.6, 0.2], [18.3, -2.4], [16.7, -4.3], D] : [[18.6, 0.2], [18.3, -2.4], [16.2, LANE], [14.5, LANE], D2]);
       A.tween(ld.state, 'tilt', tc + 2.3, tc + 2.55, -0.75);
       A.tween(ld.state, 'load', tc + 2.32, tc + 2.6, 0, 'lin');
       dumps.push(tc + 2.4);
@@ -702,7 +702,7 @@ export default {
     const tFl = T.float.t0;
     A.tween(pump.boom, 'on', tp1 + 0.5, tp1 + 3.0, 0);
     A.tween(pump.state, 'legs', tp1 + 3.0, tp1 + 3.9, 0);
-    pump.drive(tp1 + 4.6, tp1 + 8.2, [PUMP, [18.8, 7], [19.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    pump.drive(tp1 + 4.6, tp1 + 8.2, [PUMP, [18.8, 7], [18.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     pump.drive(tp1 + 8.3, tp1 + 11.5, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(pump.g, tp1 + 11.5);
     world.gate.close(tp1 + 10);

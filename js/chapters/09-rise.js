@@ -358,7 +358,7 @@ export default {
     A.hide(mx.g, tLv + 4.0);
     A.tween(pump.boom, 'on', tLv, tLv + 2.6, 0);
     A.tween(pump.state, 'legs', tLv + 2.6, tLv + 3.4, 0);
-    pump.drive(tLv + 4.2, tLv + 7.6, [PUMP, [18.8, 7], [19.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    pump.drive(tLv + 4.2, tLv + 7.6, [PUMP, [18.8, 7], [18.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     pump.drive(tLv + 7.7, tLv + 10.6, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(pump.g, tLv + 10.6);
     world.gate.close(tLv + 9.5);

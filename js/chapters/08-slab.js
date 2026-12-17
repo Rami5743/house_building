@@ -234,10 +234,10 @@ export default {
     bundle.visible = false;
     g.add(bundle);
     // a truck brings the bundle of meshes and sets it down in the yard; the tower crane takes it up in slings
-    const YARDM = V(20.4, 0.012, 3.6);
+    const YARDM = V(21.0, 0.012, -2.4); // in the yard north of the office
     const DS = V(5.6, YD, -3.6);
     const BH = 0.28;
-    const dm = truckDelivery(A, g, { load: bundle, size: [5.0, BH, 2.2], tIn: tM - 8.6, tLift: tM - 3.4, dest: [YARDM.x, YARDM.y, YARDM.z] });
+    const dm = truckDelivery(A, g, { load: bundle, size: [5.0, BH, 2.2], tIn: tM - 8.6, tLift: tM - 3.4, dest: [YARDM.x, YARDM.y, YARDM.z], park: [17.0, 2.6] });
     world.gate.open(tM - 9.2);
     world.gate.close(dm.tGone - 0.8);
     go(tS + 0.5, tS + 3.0, { x: YARDM.x, z: YARDM.z }, 9);
@@ -449,7 +449,7 @@ export default {
     const tC = T.cure.t0;
     A.tween(pump.boom, 'on', tp1 + 0.5, tp1 + 3.0, 0);
     A.tween(pump.state, 'legs', tp1 + 3.0, tp1 + 3.9, 0);
-    pump.drive(tp1 + 4.6, tp1 + 8.2, [PUMP, [18.8, 7], [19.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    pump.drive(tp1 + 4.6, tp1 + 8.2, [PUMP, [18.8, 7], [18.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     pump.drive(tp1 + 8.3, tp1 + 11.5, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(pump.g, tp1 + 11.5);
     world.gate.close(tp1 + 10);

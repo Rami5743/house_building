@@ -112,7 +112,7 @@ export default {
     A.show(ex.g, tE - 0.6);
     ex.place(0, 46, 18.4, 180);
     const first = visits[0].bites[0];
-    ex.drive(tE - 0.6, tE + 5.2, [[46, 18.4], [26, 18.2], [20.6, 16.5], [19.2, 13], [18.6, 6], [16, -2.5], [8, -5.6], [-3, -6], [first.xe, first.ze]], { ease: 'io' });
+    ex.drive(tE - 0.6, tE + 5.2, [[46, 18.4], [26, 18.2], [20.3, 16.8], [18.4, 13.4], [18.3, 6], [16, -2.5], [8, -5.6], [-3, -6], [first.xe, first.ze]], { ease: 'io' });
     label('מחפר', () => ex.g.position.clone().setY(4.6), tE + 1.2, T.exc.end + 0.6);
     label('כף', () => ex.upper.localToWorld(new THREE.Vector3(ex.state.reach, ex.state.height - 0.95, 0)), tA + 0.3, tA + slow * 1.4);
 
@@ -130,9 +130,9 @@ export default {
       tr.g.visible = false;
     }
     world.tippers = trucks;
-    const arrive = [[78, 18.6], [40, 18.5], [25, 18.3], [20.8, 16.6], [19.4, 13.5], [19.2, 6], [19.2, -4.5]];
+    const arrive = [[78, 18.6], [40, 18.5], [25, 18.3], [20.5, 16.9], [18.6, 13.8], [18.6, 9], [18.8, 4], [18.8, -4.5]];
     const backIn = (xp, zt) => {
-      const pts = [[19.2, -4.5], [19.0, zt - 1.8], [17.6, zt - 0.3]];
+      const pts = [[18.8, -4.5], [18.7, zt - 1.8], [17.6, zt - 0.3]];
       if (xp < 14) pts.push([15, zt]);
       pts.push([xp, zt]);
       return pts;
@@ -299,6 +299,9 @@ export default {
           for (const st of stakes) st.visible = true;
           cutLines = false;
         }
+        // the four stakes round the ramp stand where the machines drive: they are pulled out
+        // before the machines come
+        for (const i of [4, 5, 6, 7]) stakes[i].visible = now < tS - 0.4;
         return;
       }
       cutLines = true;
@@ -321,7 +324,7 @@ export default {
       lines[0].visible = !done(ff, top.x1);
       lines[6].visible = !done(fr, ramp.x1);
       // the stakes at the corners: (x1,z1) (x0,z1) (x0,z0) (x1,z0) and four round the ramp
-      const gone = [done(ff, top.x1), ff > top.x0, fb > top.x0, done(fb, top.x1), done(fm, top.x1), done(fr, ramp.x1), done(fr, ramp.x1), done(fm, top.x1)];
+      const gone = [done(ff, top.x1), ff > top.x0, fb > top.x0, done(fb, top.x1), true, true, true, true];
       stakes.forEach((st, i) => {
         st.visible = !gone[i];
       });

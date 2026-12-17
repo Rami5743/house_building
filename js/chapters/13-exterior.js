@@ -161,11 +161,11 @@ export default {
         sg.userData.rolls = rolls;
         return sg;
       };
-      const YARD = V(20.3, 0.012, 3.6);
+      const YARD = V(21.2, 0.012, -2.4); // in the yard north of the office
       const SPOT = V(8.3, ROOFY + 0.01, 5.7);
       const decoy = stockOf();
       decoy.visible = false;
-      const dl = truckDelivery(A, scene, { load: decoy, size: [1.15, 1.12, 1.15], tIn: tS - 8.8, tLift: tS - 4.4, dest: [YARD.x, YARD.y, YARD.z] });
+      const dl = truckDelivery(A, scene, { load: decoy, size: [1.15, 1.12, 1.15], tIn: tS - 8.8, tLift: tS - 4.4, dest: [YARD.x, YARD.y, YARD.z], park: [17.0, 2.6] });
       world.gate.open(tS - 9.4);
       world.gate.close(dl.tGone - 0.8);
       const stock = stockOf();
@@ -353,7 +353,7 @@ export default {
     {
       const u = heaters[0];
       const HOME = u.position.clone();
-      const FROM = V(20.3, 0.012, 3.6); // it waits in the yard, where the truck left it
+      const FROM = V(21.2, 0.012, -2.4); // it waits in the yard north of the office
       const DY = u.userData.top + 1.2;
       A.show(u, tRf - 7);
       crane.go(tRf - 6.4, tRf - 3.8, { x: FROM.x, z: FROM.z }, DY);
@@ -477,11 +477,11 @@ export default {
     const mc = mobileCrane(A, {});
     mc.g.visible = false;
     scene.add(mc.g);
-    const MC = [19.2, -3];
+    const MC = [17.3, 0]; // clear of the office and of the concrete bucket
     world.gate.open(tC - 0.8);
     A.show(mc.g, tC - 0.4);
     mc.place(0, 60, 18.6, 180);
-    mc.drive(tC - 0.4, tC + 3.6, [[60, 18.6], [30, 18.5], [22.5, 17.2], [19.6, 13.5], [19.2, 7], MC], { ease: 'io' });
+    mc.drive(tC - 0.4, tC + 3.6, [[60, 18.6], [30, 18.5], [22.5, 17.2], [18.4, 13.6], [17.4, 8], [17.3, 3], MC], { ease: 'io' });
     A.tween(mc.crane, 'legs', tC + 3.7, tC + 4.6, 1, 'io', 0);
     A.tween(mc.crane, 'on', tC + 4.6, tAp + 1.2, 1, 'io', 0);
     label('מנוף נייד', () => mc.g.position.clone().add(V(0, 4.6, 0)), tC + 3.2, T.crane.end - 0.2);
@@ -544,7 +544,7 @@ export default {
     // the mobile crane folds and leaves
     A.tween(mc.crane, 'on', tEnd + 0.2, tEnd + 1.6, 0);
     A.tween(mc.crane, 'legs', tEnd + 1.6, tEnd + 2.2, 0);
-    mc.drive(tEnd + 2.3, tEnd + 4.4, [MC, [19.2, 7], [19.6, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    mc.drive(tEnd + 2.3, tEnd + 4.4, [MC, [17.3, 3], [17.4, 8], [18.4, 13.6], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     mc.drive(tEnd + 4.5, tEnd + 6.5, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(mc.g, tEnd + 6.5);
     world.gate.close(tEnd + 5.4);

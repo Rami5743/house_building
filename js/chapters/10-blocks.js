@@ -70,7 +70,7 @@ export default {
     };
     const PH = 1.13;
     const SL = 1.5;
-    const YARD = V(20.3, 0.012, 3.6);
+    const YARD = V(21.2, 0.012, -2.4); // in the yard north of the office
     const decoy = new THREE.Group(); // what rides on the truck: the frames and the pallet side by side
     const dFrames = frames();
     dFrames.position.set(-0.8, 0, 0);
@@ -78,7 +78,7 @@ export default {
     dPallet.position.set(1.1, 0, 0);
     decoy.add(dFrames, dPallet);
     decoy.visible = false;
-    const dl = truckDelivery(A, g, { load: decoy, size: [3.4, 0.6, 1.1], tIn: tS - 7.4, tLift: tS - 2.2, dest: [YARD.x, YARD.y, YARD.z] });
+    const dl = truckDelivery(A, g, { load: decoy, size: [3.4, 0.6, 1.1], tIn: tS - 7.4, tLift: tS - 2.2, dest: [YARD.x, YARD.y, YARD.z], park: [17.0, 2.6] });
     world.gate.open(tS - 8);
     world.gate.close(dl.tGone - 0.8);
     const bundle = frames();

@@ -262,8 +262,9 @@ export default {
     // open and close: world.gate.open(t0, t1) / close(t0, t1)
     world.gate = {
       open(t0, t1 = t0 + 1.2) {
-        A.tween(gateL.rotation, 'y', t0, t1, Math.PI / 2);
-        A.tween(gateR.rotation, 'y', t0, t1, Math.PI / 2);
+        // the leaves swing past a right angle, away from the opening: long trucks turn in here
+        A.tween(gateL.rotation, 'y', t0, t1, Math.PI * 0.64);
+        A.tween(gateR.rotation, 'y', t0, t1, Math.PI * 0.36);
       },
       close(t0, t1 = t0 + 1.2) {
         A.tween(gateL.rotation, 'y', t0, t1, 0);

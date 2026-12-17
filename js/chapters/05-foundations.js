@@ -177,7 +177,7 @@ export default {
     g.add(pump.g);
     world.pump = pump;
     const PUMP = [18.8, -3];
-    const inPath = [[60, 18.6], [30, 18.5], [22.5, 17.2], [19.5, 13.5], [18.8, 7], PUMP];
+    const inPath = [[60, 18.6], [30, 18.5], [22.5, 17.2], [18.5, 13.5], [18.8, 7], PUMP];
     A.show(pump.g, tPu - 3.0);
     pump.place(0, 60, 18.6, 180);
     pump.drive(tPu - 3.0, tPu + 1.4, inPath, { ease: 'io' });
@@ -714,7 +714,7 @@ export default {
     const tEnd = Math.max(tDone, tP1) + 0.3;
     boom(tEnd, tEnd + 2.6, 0);
     A.tween(pump.state, 'legs', tEnd + 2.6, tEnd + 3.6, 0);
-    pump.drive(tEnd + 3.7, tEnd + 7.5, [PUMP, [18.8, 7], [19.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    pump.drive(tEnd + 3.7, tEnd + 7.5, [PUMP, [18.8, 7], [18.5, 13.5], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     pump.drive(tEnd + 7.6, tEnd + 11, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(pump.g, tEnd + 11);
     world.gate.close(tEnd + 9);
