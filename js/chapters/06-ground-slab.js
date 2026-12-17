@@ -5,14 +5,14 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, stretchBox, cyl, mesh, mound } from '../world/geo.js';
 import { own } from '../world/mats.js';
-import { PIT, B, SLAB_HOLES } from '../world/spec.js';
+import { PIT, B, SLAB_HOLES, SEWER, STREET } from '../world/spec.js';
 import { pitState } from '../world/site.js';
 import { person, walker } from '../world/people.js';
 
 const beats = [
   ['fill', 'את הרווח שסביב היסודות ממלאים בחזרה באדמה. זה ה*מילוי החוזר*.', { hold: 5.5 }],
   ['compact', 'ממלאים שכבה אחרי שכבה, ולוחצים כל אחת במכבש, כדי שהאדמה לא תשקע בעתיד.', { hold: 9 }],
-  ['pipes', 'לפני שסוגרים את הרצפה, מניחים מתחתיה את צינורות הביוב.', { hold: 1.5 }],
+  ['pipes', 'לפני שסוגרים את הרצפה, מניחים מתחתיה את צינורות הביוב.', { hold: 5.6 }],
   ['earth', 'אל ברזל היסודות מרתכים פס מתכת. זו *הארקת היסוד*, שמגינה מפני התחשמלות.', { hold: 1 }],
   ['boxes', 'בין הקורות מסדרים ארגזים חלולים וקלים.', { hold: 2 }],
   ['why', 'כך הרצפה תישען רק על הקורות. אדמה שמתנפחת בגשם לא תוכל להרים אותה.', { hold: 0.5 }],
@@ -267,9 +267,11 @@ export default {
     A.tween(ld.state, 'tilt', T.pipes.t0 - 0.2, T.pipes.t0 - 0.1, 0.1, 'lin');
     world.gate.close(T.pipes.t0 - 1.4);
 
-    // ---- sewage pipes ----------------------------------------------------------------------------
+    // ---- sewage pipes: they pass the beams through sleeves that were cast into them -------------
     const pvc = new THREE.MeshStandardMaterial({ color: 0xd2692c, roughness: 0.55 });
-    const PY = FILL + 0.05;
+    const PY = SEWER.y;
+    const SH = SEWER.z;
+    const tPw = tPi + 4.4; // the close view ends
     const pipes = [];
     const run = (x0, z0, x1, z1, ta, tb) => {
       const len = Math.hypot(x1 - x0, z1 - z0);
@@ -285,26 +287,87 @@ export default {
       pipes.push(m);
     };
     const risers = [];
+    const riserGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.0, 10);
+    riserGeo.translate(0, 0.5, 0);
     const riser = (x, z, t) => {
-      const m = cyl(0.06, 1.0, pvc, { seg: 10, pos: [x, PY + 0.5, z] });
+      const m = mesh(riserGeo, pvc, { pos: [x, PY, z] });
       g.add(m);
-      A.drop(m, t, t + 0.4, 1.2);
+      A.grow(m, t, t + 0.4, 'y');
       risers.push([x, z]);
     };
-    const SH = -2.45;
-    for (const s of [-1, 1]) {
-      run(s * 8.5, SH, s * 3.8, SH, tPi + 0.4, tPi + 2.0);
-      run(s * 3.8, SH, s * 3.8, 8.7, tPi + 1.8, tPi + 4.2);
-      for (const [x, t] of [[8.5, 0.6], [6.2, 1.1], [3.8, 1.7]]) riser(s * x, SH, tPi + t);
-      // an inspection chamber outside the building
-      const ch = mesh(new BoxBatch().add(s * 3.8, -0.42, 9.0 - 0.75, 0.9, 0.96, 0.9).build(), M.concrete);
-      const lid = cyl(0.3, 0.03, M.greyDark, { seg: 18, pos: [s * 3.8, 0.07, 8.25] });
-      g.add(ch, lid);
-      A.drop(ch, tPi + 3.6, tPi + 4.2, 1.5);
-      A.show(lid, tPi + 4.3);
+    // one length from close by: two workers carry it, lay it on the fill and push it through the sleeve
+    {
+      const [XA, XB] = [-7.0, -SEWER.x];
+      const LEN = XB - XA;
+      const piece = cyl(0.085, LEN, pvc, { seg: 12, axis: 'x' });
+      g.add(piece);
+      pipes.push(piece);
+      A.show(piece, tPi - 0.3);
+      const pair = [[-6.7, -5.8, -5.8], [-9.1, -8.2, -6.7]].map(([x0, x1, x2], k) => {
+        const w = walker(A, { vest: k ? 'vestOrange' : 'vest', helmet: 'helmetYellow', ground: () => FILL });
+        g.add(w.g);
+        A.span(w.g, tPi - 0.3, tPw);
+        w.place(0, x0, SH + 0.5, 0);
+        w.drive(tPi + 0.2, tPi + 1.2, [[x0, SH + 0.5], [x1, SH + 0.5]], { ease: 'io' });
+        if (x2 !== x1) w.drive(tPi + 1.7, tPi + 2.9, [[x1, SH + 0.5], [x2, SH + 0.5]], { ease: 'io' });
+        w.arms = { L: 0.5, R: 0.5 };
+        return w;
+      });
+      const st = { y: FILL + 0.85, slide: 0 };
+      A.tween(st, 'y', tPi + 1.25, tPi + 1.65, PY, 'io');
+      A.tween(st, 'slide', tPi + 1.7, tPi + 2.9, 1, 'io', 0);
+      A.each(() => {
+        if (!pair[0].g.visible) {
+          piece.position.set((XA + XB) / 2, PY, SH);
+          return;
+        }
+        const x = st.slide > 0 ? -7.0 + ((XA + XB) / 2 + 7.0) * st.slide : (pair[0].g.position.x + pair[1].g.position.x) / 2 + 0.25;
+        piece.position.set(x, st.y, SH);
+        const low = st.y < FILL + 0.5;
+        for (const w of pair) w.arms.L = w.arms.R = low ? 0.25 : 0.5;
+      });
+      // more lengths wait on the fill
+      const stack = new THREE.Group();
+      for (let k = 0; k < 3; k++) stack.add(cyl(0.085, 3.2, pvc, { seg: 12, axis: 'x', pos: [-7.8 + k * 0.05, FILL + 0.09, SH - 0.9 - k * 0.19] }));
+      g.add(stack);
+      A.span(stack, tPi - 0.3, tPw + 2.4);
+      label('שרוול: חור שהושאר בקורה', new THREE.Vector3(-5, PY + 0.2, SH), tPi + 0.5, tPw - 0.2);
+      label('צינור ביוב', new THREE.Vector3(-6.4, PY + 0.15, SH), tPi + 3.0, tPw - 0.2);
     }
-    label('צינור ביוב', new THREE.Vector3(-6.2, PY + 0.15, SH + 0.2), tPi + 1.6, T.pipes.end);
-    label('תא ביקורת', new THREE.Vector3(3.8, 0.25, 8.25), tPi + 4.4, T.pipes.end);
+    run(-8.5, SH, -7.0, SH, tPw + 0.2, tPw + 0.8);
+    run(8.5, SH, SEWER.x, SH, tPw + 0.2, tPw + 1.4);
+    for (const s of [-1, 1]) {
+      run(s * SEWER.x, SH, s * SEWER.x, 8.7, tPw + 1.2, tPw + 3.0);
+      for (const [x, t] of [[8.5, 0.6], [6.2, 0.9], [SEWER.x, 1.2]]) riser(s * x, SH, tPw + t);
+      // an inspection chamber outside the building
+      const ch = mesh(new BoxBatch().add(s * SEWER.x, -0.42, 9.0 - 0.75, 0.9, 0.96, 0.9).build(), M.concrete);
+      const lid = cyl(0.3, 0.03, M.greyDark, { seg: 18, pos: [s * SEWER.x, 0.07, 8.25] });
+      g.add(ch, lid);
+      A.pop(ch, tPw + 2.8, 0.4);
+      A.show(lid, tPw + 3.2);
+    }
+    label('תא ביקורת', new THREE.Vector3(SEWER.x, 0.25, 8.25), tPw + 3.2, T.pipes.end);
+    // from the chambers on: under the yard and the sidewalk, to the sewer under the street
+    {
+      const xray = new THREE.MeshBasicMaterial({ color: 0xe8853a, depthTest: false, depthWrite: false });
+      const ZS = STREET.road0 + 3.2;
+      const main = cyl(0.16, 90, xray, { seg: 10, axis: 'x', pos: [4, -1.6, ZS], cast: false });
+      main.renderOrder = 30;
+      g.add(main);
+      A.span(main, tPw + 3.4, T.pipes.end - 0.1);
+      for (const s of [-1, 1]) {
+        const geo = new THREE.CylinderGeometry(0.1, 0.1, ZS - 8.7, 10);
+        geo.translate(0, (ZS - 8.7) / 2, 0);
+        geo.rotateX(Math.PI / 2);
+        const lat = mesh(geo, xray, { pos: [s * SEWER.x, -0.9, 8.7], cast: false });
+        lat.rotation.x = Math.atan2(0.7, ZS - 8.7);
+        lat.renderOrder = 30;
+        g.add(lat);
+        A.grow(lat, tPw + 3.6, tPw + 5.0, 'z', 'io');
+        A.hide(lat, T.pipes.end - 0.1);
+      }
+      label('הביוב העירוני, מתחת לכביש', new THREE.Vector3(9, 0.2, ZS), tPw + 4.2, T.pipes.end - 0.1);
+    }
 
     // ---- the earthing strip ------------------------------------------------------------------------
     const tE = T.earth.t0;
@@ -584,9 +647,12 @@ export default {
     cam.to(tW1 + 2.9, tW1 + 5.4, { az: 8, el: 39, d: 40, at: [0.5, -0.5, -2.5] }, 'lin');
     cam.cut(tW1 + 5.6, { az: -4, el: 38, d: 42, at: [-3, -0.5, -2.5], fov: 30 });
     cam.to(tW1 + 5.7, T.compact.end - 0.6, { az: -8, el: 40, d: 40, at: [-4, -0.5, -2.5] }, 'lin');
-    cam.cut(tPi - 0.3, { az: -6, el: 44, d: 48, at: [0, -0.3, 1.0], fov: 30 });
-    cam.to(tPi, tPi + 2.2, { az: -4, el: 46, d: 44, at: [0, -0.3, 1.6] });
-    cam.to(tPi + 2.4, T.pipes.end - 0.6, { az: 4, el: 44, d: 42, at: [0, -0.3, 2.4] }, 'lin');
+    // a length of pipe goes through its sleeve
+    cam.cut(tPi - 0.3, { az: 164, el: 28, d: 10, at: [-6.2, -0.1, -2.5], fov: 30 });
+    cam.to(tPi, tPi + 4.0, { az: 152, el: 31, d: 8.5, at: [-5.7, -0.1, -2.5] }, 'lin');
+    cam.cut(tPi + 4.4, { az: -6, el: 46, d: 48, at: [0, -0.3, 1.0], fov: 30 });
+    cam.to(tPi + 4.5, tPi + 7.4, { az: 2, el: 44, d: 44, at: [0, -0.3, 2.4] }, 'lin');
+    cam.to(tPi + 7.6, T.pipes.end - 0.6, { az: 0, el: 38, d: 62, at: [0, 0, 9] });
     cam.cut(tE - 0.3, { az: -34, el: 24, d: 11, at: [-9.0, 0.3, 6.8], fov: 30 });
     cam.to(tE + 1.5, T.earth.end - 0.6, { az: -22, el: 30, d: 30, at: [-5, 0.3, 4] });
     cam.cut(tB - 0.3, { az: 16, el: 34, d: 48, at: [0, 0, 0], fov: 30 });

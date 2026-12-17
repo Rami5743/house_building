@@ -116,6 +116,15 @@ export const FOUND = {
   slabArea: { x0: -10.7, x1: 10.7, z0: -7.7, z1: 7.7 }, // the lean concrete
 };
 
+// The sewage pipes under the ground-floor slab. Where a pipe passes through a ground beam,
+// a sleeve (a short wide pipe) is cast into the beam, so nothing has to be drilled later.
+export const SEWER = {
+  z: -2.45,            // the collecting pipe of each apartment runs along x at this z
+  x: 3.8,              // and turns towards the street at this |x|
+  y: FOUND.top - 0.25, // axis of the pipes: on the fill, through the top of the beams
+  sleeves: [[5, -2.45, 'x'], [3.8, 0, 'z'], [3.8, 6.8, 'z']], // [|x|, z, axis of the pipe], on both sides
+};
+
 /** Ground beams, by their centre lines: [x0, z0, x1, z1]. */
 export const GROUND_BEAMS = [
   [-9.8, 6.8, 9.8, 6.8], [-9.8, -6.8, 9.8, -6.8], [-9.8, -6.8, -9.8, 6.8], [9.8, -6.8, 9.8, 6.8],

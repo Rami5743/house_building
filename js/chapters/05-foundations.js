@@ -5,7 +5,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, stretchBox, cyl, mesh, rng } from '../world/geo.js';
 import { own } from '../world/mats.js';
-import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE } from '../world/spec.js';
+import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE, SEWER } from '../world/spec.js';
 import { foundationPlan } from '../world/foundation.js';
 import { concretePump, mixerTruck, craneTruck } from '../world/vehicles.js';
 import { person, walker, waterSpray } from '../world/people.js';
@@ -451,6 +451,17 @@ export default {
     }, 0.3);
     label('כלוב פלדה', new THREE.Vector3(-5, Y1 + 0.35, 0), T.rebar.end - 2.6, T.rebar.end);
 
+    // sleeves for the sewage pipes: short wide pipes across the forms, tied to the cages
+    const sleeves = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      for (const [x, z, axis] of SEWER.sleeves) {
+        sleeves.add(cyl(0.11, FOUND.beam + 0.06, M.grey, { seg: 14, axis, pos: [sx * x, SEWER.y, z] }));
+        sleeves.add(cyl(0.09, FOUND.beam + 0.07, M.black, { seg: 14, axis, pos: [sx * x, SEWER.y, z], cast: false }));
+      }
+    }
+    g.add(sleeves);
+    A.pop(sleeves, T.rebar.end - 1.6);
+
     // the bars come on a crane truck, which lowers them into the pit in a bundle
     {
       const truck = craneTruck(A, { paint: 'white' });
@@ -804,7 +815,7 @@ export default {
       crew.forEach((p, i) => p.pose({ armL: 0.9 + 0.5 * Math.sin(t * 2.6 + i * 1.7), armR: 0.9 + 0.5 * Math.cos(t * 2.2 + i) }));
     });
 
-    world.found = { plan, concrete, mat: conc, lean, coats, starters, y0: Y0, y1: Y1 };
+    world.found = { plan, concrete, mat: conc, lean, coats, starters, sleeves, y0: Y0, y1: Y1 };
     world.mixers = mixers;
     world.pumpStand = { at: PUMP, inPath, mixer: stand };
 
