@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { BoxBatch, mesh, rbox, cyl, stretchBox, group } from '../world/geo.js';
 import { canvas, std } from '../world/mats.js';
-import { LOT, GATE } from '../world/spec.js';
+import { LOT, GATE, STREET } from '../world/spec.js';
 import { walker, tripod, stake } from '../world/people.js';
 import { craneTruck, container } from '../world/vehicles.js';
 
@@ -21,8 +21,9 @@ const beats = [
   ['office', 'משאית עם מנוף מביאה *מבנה יביל*.', { hold: 4.5 }],
   ['office2', 'זה המשרד של *מנהל העבודה*, האיש שאחראי על האתר.', { hold: 7.5 }],
   ['sign', 'על הגדר נתלה שלט: מה בונים כאן, ומי אחראי לבנייה.', { hold: 0.8 }],
-  ['power', 'מחברים לאתר חשמל ומים זמניים.'],
-  ['water', 'בלי מים אי אפשר לעבוד עם בטון, וגם לא לשטוף כלים.'],
+  ['power', 'האתר מקבל חשמל זמני, בכבל מעמוד החשמל שברחוב.'],
+  ['water', 'המים מגיעים בצינור מתחת לאדמה, מצינור המים של הרחוב.', { hold: 1 }],
+  ['water2', 'בלי מים אי אפשר לעבוד עם בטון, וגם לא לשטוף כלים.'],
   ['ready', 'האתר מוכן. אפשר להכניס את הכלים הכבדים.', { hold: 1.2 }],
 ];
 
@@ -389,8 +390,34 @@ export default {
     ]);
     tap.position.set(21.4, 0, 11.9);
     g.add(tap);
-    A.pop(tap, T.water.t0 + 0.2);
-    label('נקודת מים', new THREE.Vector3(21.4, 1.1, 11.9), T.water.t0 + 0.4, T.water.end);
+    // the pipe that feeds it, seen through the ground: from the main under the street, under
+    // the sidewalk and the fence, and up to the tap
+    const tW = T.water.t0;
+    const wEnd = T.water2.end - 0.2;
+    const wMat = new THREE.MeshBasicMaterial({ color: 0x3d8bff, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+    const WY = -0.9;
+    const MZ = STREET.road0 + 1.3;
+    const pipe = (geo, pos) => {
+      const m = new THREE.Mesh(geo, wMat);
+      m.position.set(...pos);
+      m.renderOrder = 30;
+      m.visible = false;
+      g.add(m);
+      return m;
+    };
+    const main = pipe(new THREE.CylinderGeometry(0.16, 0.16, 60, 12).rotateZ(Math.PI / 2), [21.4, WY, MZ]);
+    const branch = pipe(new THREE.CylinderGeometry(0.07, 0.07, MZ - 11.9, 10).rotateX(Math.PI / 2).translate(0, 0, -(MZ - 11.9) / 2), [21.4, WY, MZ]);
+    const riser = pipe(new THREE.CylinderGeometry(0.07, 0.07, -WY, 10).translate(0, -WY / 2, 0), [21.4, WY, 11.9]);
+    A.span(main, tW + 0.1, wEnd);
+    A.tween(wMat, 'opacity', tW + 0.1, tW + 0.7, 0.95);
+    A.grow(branch, tW + 0.9, tW + 2.3, 'z', 'io');
+    A.grow(riser, tW + 2.3, tW + 2.7, 'y', 'lin');
+    A.tween(wMat, 'opacity', wEnd - 0.6, wEnd, 0);
+    A.hide(branch, wEnd);
+    A.hide(riser, wEnd);
+    A.pop(tap, tW + 2.7);
+    label('צינור המים של הרחוב', new THREE.Vector3(17.4, 0.1, MZ), tW + 0.7, wEnd - 0.5);
+    label('נקודת מים', new THREE.Vector3(21.4, 1.1, 11.9), tW + 3.0, wEnd - 0.5);
 
     // ---- the camera --------------------------------------------------------------------
     const wide = { az: 32, el: 28, d: 84, at: [3, 3, 0], fov: 30 };
@@ -405,6 +432,7 @@ export default {
     cam.to(liftT - 0.6, liftT + 2.2, { az: 26, el: 22, d: 36, at: [19.5, 2.4, 6] });
     cam.to(T.sign.t0 - 0.5, T.sign.t0 + 1.2, { az: 6, el: 7, d: 15, at: [10.6, 1.4, 12.8] });
     cam.to(T.power.t0 - 0.4, T.power.t0 + 1.3, { az: -24, el: 20, d: 17, at: [22.2, 1.2, 10.9] });
+    cam.to(T.water.t0 - 0.2, T.water.t0 + 1.4, { az: -22, el: 32, d: 21, at: [20.4, 0.2, 15.2] });
     cam.to(T.ready.t0 - 0.4, T.ready.end + 0.6, wide);
   },
 };
