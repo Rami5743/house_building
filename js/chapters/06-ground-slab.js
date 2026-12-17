@@ -8,13 +8,14 @@ import { own } from '../world/mats.js';
 import { PIT, B, SLAB_HOLES, SEWER, STREET } from '../world/spec.js';
 import { pitState } from '../world/site.js';
 import { person, walker } from '../world/people.js';
+import { truckDelivery } from '../world/logistics.js';
 
 const beats = [
   ['fill', 'את הרווח שסביב היסודות ממלאים בחזרה באדמה. זה ה*מילוי החוזר*.', { hold: 5.5 }],
   ['compact', 'ממלאים שכבה אחרי שכבה, ולוחצים כל אחת במכבש, כדי שהאדמה לא תשקע בעתיד.', { hold: 9 }],
   ['pipes', 'לפני שסוגרים את הרצפה, מניחים מתחתיה את צינורות הביוב.', { hold: 5.6 }],
   ['earth', 'אל ברזל היסודות מרתכים פס מתכת. זו *הארקת היסוד*, שמגינה מפני התחשמלות.', { hold: 1 }],
-  ['boxes', 'בין הקורות מסדרים ארגזים חלולים וקלים.', { hold: 2 }],
+  ['boxes', 'בין הקורות מסדרים ארגזים חלולים וקלים, מפלסטיק.', { hold: 6.2 }],
   ['why', 'כך הרצפה תישען רק על הקורות. אדמה שמתנפחת בגשם לא תוכל להרים אותה.', { hold: 0.5 }],
   ['mesh', 'מעליהם פורשים יריעת ניילון, ועליה שתי *רשתות פלדה*, אחת מעל השנייה.', { hold: 2 }],
   ['pour', 'המשאבה חוזרת, והבטון ממלא את הרצפה. שני פועלים מיישרים אותו בסרגל ארוך.', { hold: 4 }],
@@ -410,11 +411,24 @@ export default {
     });
     label('הארקת יסוד', new THREE.Vector3(-8.2, Y1 + 0.25, EZ), tE + 1.6, T.earth.end);
 
-    // ---- hollow boxes ---------------------------------------------------------------------------------
+    // ---- hollow boxes: light crates of plastic, open underneath --------------------------------------
     const tB = T.boxes.t0;
-    const boxMat = new THREE.MeshStandardMaterial({ color: 0xe6dfcd, roughness: 0.9 });
+    const tBw = tB + 6.9; // the close view ends
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x77838f, roughness: 0.5, metalness: 0.05 });
+    const boxDark = new THREE.MeshStandardMaterial({ color: 0x4f5963, roughness: 0.6 });
     const P = 0.5;
     const S2 = 0.235;
+    const BH = 0.292;
+    // a crate, about its base: the shell with a rim, and ribs across its top
+    const crate = (b, x, z) => {
+      b.add(x, BH / 2, z, 2 * S2, BH, 2 * S2);
+      b.add(x, 0.02, z, 2 * S2 + 0.03, 0.04, 2 * S2 + 0.03);
+      b.add(x, BH + 0.006, z, 2 * S2 - 0.06, 0.012, 0.04);
+      b.add(x, BH + 0.006, z, 0.04, 0.012, 2 * S2 - 0.06);
+    };
+    const DEMO_X = 9.16; // the row beside the east beam is laid by hand, crate by crate
+    const demoZ = [5.66, 5.16, 4.66, 2.16, 2.66, 3.16];
+    const isDemo = (x, z) => Math.abs(x - DEMO_X) < 0.05 && demoZ.some((dz) => Math.abs(dz - z) < 0.05);
     const boxBands = [];
     for (let i = 0; i < BANDS; i++) boxBands.push(new BoxBatch());
     for (let x = ix[0] + P / 2 + 0.01; x < ix[1] - P / 2; x += P) {
@@ -423,7 +437,8 @@ export default {
         if (pts.some(([ux, uz]) => plan.inside(x + ux * 1.06, z + uz * 1.06))) continue;
         if (x > LIFT[0] - 0.3 && x < LIFT[1] + 0.3 && z > LIFT[2] - 0.3) continue;
         if (risers.some(([rx, rz]) => Math.abs(rx - x) < S2 + 0.08 && Math.abs(rz - z) < S2 + 0.08)) continue;
-        boxBands[band(x)].add(x, 0.15 - 0.004, z, 2 * S2, 0.3 - 0.008, 2 * S2);
+        if (isDemo(x, z)) continue;
+        crate(boxBands[band(x)], x, z);
       }
     }
     const boxes = boxBands.map((b) => {
@@ -433,8 +448,101 @@ export default {
       g.add(m);
       return m;
     });
-    A.stagger(BANDS, tB + 0.5, T.boxes.end - 0.8, (i, sa, sb) => A.drop(boxes[i], sa, sa + Math.min(0.9, sb - sa), 1.8), 0.5);
-    label('ארגזים', new THREE.Vector3(-7.4, Y1 + 0.3, 4.3), tB + 2.4, T.why.end - 0.6);
+    A.stagger(BANDS, tBw + 0.2, T.boxes.end - 0.6, (i, sa, sb) => A.grow(boxes[BANDS - 1 - i], sa, sa + Math.min(0.7, sb - sa), 'y'), 0.5);
+    label('ארגזים', new THREE.Vector3(-7.4, Y1 + 0.3, 4.3), tBw + 1.5, T.why.end - 0.6);
+
+    // they come on a truck, stacked one inside the other; its crane sets the stacks down by the building
+    {
+      const PAL = [11.15, 4.4];
+      const NS = 6; // stacks on the pallet
+      const pallet = new THREE.Group();
+      const pw = new BoxBatch();
+      pw.add(0, 0.06, 0, 1.2, 0.12, 1.7);
+      pallet.add(pw.mesh(M.wood));
+      const stacks = [];
+      for (let k = 0; k < NS; k++) {
+        const st = new BoxBatch();
+        const n = 9;
+        st.add(0, BH / 2 + (n * 0.07) / 2, 0, 2 * S2, BH + n * 0.07, 2 * S2);
+        for (let j = 0; j <= n; j++) st.add(0, 0.02 + j * 0.07, 0, 2 * S2 + 0.03, 0.035, 2 * S2 + 0.03);
+        const m = st.mesh(boxMat);
+        m.position.set(((k % 2) - 0.5) * 0.55, 0.12, (Math.floor(k / 2) - 1) * 0.55);
+        pallet.add(m);
+        stacks.push(m);
+      }
+      const tIn = tB - 7.6;
+      world.gate.open(tIn - 0.4);
+      const del = truckDelivery(A, g, { load: pallet, size: [1.2, 1.05, 1.7], tIn, tLift: tB - 2.4, dest: [PAL[0], 0.012, PAL[1]] });
+      world.gate.close(del.tGone + 0.2);
+      A.hide(pallet, T.mesh.t0);
+      // two workers take crates off the stacks and set them down in a row, open side down
+      const one = () => {
+        const b = new BoxBatch();
+        const w = 0.012;
+        b.add(0, BH - w / 2, 0, 2 * S2, w, 2 * S2);
+        for (const s of [-1, 1]) {
+          b.add(s * (S2 - w / 2), BH / 2, 0, w, BH, 2 * S2);
+          b.add(0, BH / 2, s * (S2 - w / 2), 2 * S2, BH, w);
+        }
+        b.add(0, 0.02, 0, 2 * S2 + 0.03, 0.04, 0.02).add(0, BH + 0.006, 0, 2 * S2 - 0.06, 0.012, 0.04).add(0, BH + 0.006, 0, 0.04, 0.012, 2 * S2 - 0.06);
+        const grp = new THREE.Group();
+        const shell = b.mesh(boxMat);
+        shell.material = boxMat.clone();
+        shell.material.side = THREE.DoubleSide;
+        grp.add(shell);
+        grp.add(mesh(new BoxBatch().add(0, BH - w - 0.002, 0, 2 * S2 - 2 * w, 0.004, 2 * S2 - 2 * w).build(), boxDark, { cast: false }));
+        return grp;
+      };
+      const ground = (x) => (x > B.x1 ? 0.012 : x > B.x1 - 0.4 ? Y1 : FILL);
+      const TRIP = 1.55;
+      [[5.66, 5.16, 4.66], [2.16, 2.66, 3.16]].forEach((zs, k) => {
+        const dir = k ? 1 : -1; // the way back passes the next place in the row, which is still free
+        const home = [PAL[0] - 0.75, PAL[1] + (k ? -0.75 : 0.75)];
+        const w = walker(A, { vest: k ? 'vestOrange' : 'vest', helmet: 'helmetYellow', ground });
+        g.add(w.g);
+        A.span(w.g, tB - 0.3, tBw);
+        w.place(0, home[0], home[1], 180);
+        const held = [];
+        zs.forEach((z, n) => {
+          const ta = tB + 1.7 + k * 0.45 + n * TRIP;
+          const at = [DEMO_X - 0.62, z];
+          w.drive(ta, ta + 0.62, [home, [B.x1 - 0.1, z], at], { ease: 'io' });
+          w.spin(ta + 0.62, ta + 0.8, at[0], at[1], 180, 0);
+          w.drive(ta + 0.98, ta + TRIP - 0.08, [at, [at[0] + 0.1, z + dir * 0.5], [B.x1 - 0.1, z + dir * 0.5], home], { ease: 'io' });
+          const c = one();
+          g.add(c);
+          A.show(c, ta - 0.05);
+          held.push({ c, ta, z });
+          // the stack it came from gets lower
+          const st = stacks[(k * 3 + n) % NS];
+          A.tween(st.scale, 'y', ta - 0.1, ta, st.scale.y - 0.12, 'lin');
+          st.scale.y -= 0.12;
+        });
+        stacks.forEach((st) => (st.scale.y = 1));
+        const hand = new THREE.Vector3();
+        A.each((t) => {
+          let carrying = false;
+          for (const { c, ta, z } of held) {
+            if (!c.visible) continue;
+            if (t < ta + 0.8) {
+              // in his hands, tilted so that the open side shows
+              hand.set(0.42, 0.95, 0);
+              w.g.localToWorld(hand);
+              c.position.copy(hand);
+              c.rotation.set(0, w.g.rotation.y, -0.9);
+              carrying = true;
+            } else {
+              const u = Math.min(1, (t - ta - 0.8) / 0.18);
+              c.position.set(DEMO_X, FILL + 0.6 * (1 - u), z);
+              c.rotation.set(0, 0, -0.9 * (1 - u));
+              if (u < 1) carrying = true;
+            }
+          }
+          w.arms.L = w.arms.R = carrying ? 0.85 : null;
+        });
+      });
+      label('ארגז פלסטיק חלול', new THREE.Vector3(DEMO_X, FILL + 0.45, 5.66), tB + 2.8, tBw - 0.2);
+    }
 
     // ---- sheet, edge forms and the two meshes -----------------------------------------------------
     const tM = T.mesh.t0;
@@ -655,8 +763,12 @@ export default {
     cam.to(tPi + 7.6, T.pipes.end - 0.6, { az: 0, el: 38, d: 62, at: [0, 0, 9] });
     cam.cut(tE - 0.3, { az: -34, el: 24, d: 11, at: [-9.0, 0.3, 6.8], fov: 30 });
     cam.to(tE + 1.5, T.earth.end - 0.6, { az: -22, el: 30, d: 30, at: [-5, 0.3, 4] });
-    cam.cut(tB - 0.3, { az: 16, el: 34, d: 48, at: [0, 0, 0], fov: 30 });
-    cam.to(tB, T.boxes.end - 0.2, { az: 4, el: 36, d: 44, at: [0, 0, 0] }, 'lin');
+    // the crates come down from the truck, and two workers set them down one by one
+    cam.cut(tB - 0.3, { az: 6, el: 26, d: 21, at: [12.2, 1.2, 4.8], fov: 30 });
+    cam.to(tB, tB + 1.6, { az: -8, el: 31, d: 14, at: [10.4, 0.4, 4.3] });
+    cam.to(tB + 1.8, tB + 6.5, { az: -16, el: 35, d: 10.5, at: [9.7, 0.1, 4.1] }, 'lin');
+    cam.cut(tB + 6.9, { az: 16, el: 34, d: 48, at: [0, 0, 0], fov: 30 });
+    cam.to(tB + 7.0, T.boxes.end - 0.2, { az: 4, el: 36, d: 44, at: [0, 0, 0] }, 'lin');
     cam.to(T.why.t0, T.why.t0 + 2.4, { az: -20, el: 22, d: 7.5, at: [-7.4, 0, 5.0] });
     cam.to(tM, tM + 2.2, { az: -14, el: 32, d: 42, at: [0, 0, 0] });
     cam.to(tM + 4.6, T.mesh.end - 1.6, { az: -26, el: 17, d: 6.5, at: [-8.9, 0.22, 6.2] });
