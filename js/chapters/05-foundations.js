@@ -7,8 +7,8 @@ import { BoxBatch, stretchBox, cyl, mesh, rng } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE } from '../world/spec.js';
 import { foundationPlan } from '../world/foundation.js';
-import { concretePump, mixerTruck } from '../world/vehicles.js';
-import { person, waterSpray } from '../world/people.js';
+import { concretePump, mixerTruck, craneTruck } from '../world/vehicles.js';
+import { person, walker, waterSpray } from '../world/people.js';
 
 const beats = [
   ['start', 'הכלונסאות עומדים באדמה. עכשיו צריך לחבר אותם זה לזה, ואל הבניין.'],
@@ -16,8 +16,8 @@ const beats = [
   ['trim', 'קודם מסתתים את ראש כל כלונס: שוברים אותו, עד שמגיעים לבטון חזק ונקי.', { hold: 3 }],
   ['pump', '*משאבת בטון* נעמדת בחצר, ופותחת זרוע ארוכה מעל הבור.', { hold: 5.5 }],
   ['lean', 'דרכה יוצקים שכבה דקה של *בטון רזה*, בטון חלש וזול. זה משטח ישר ונקי לעבודה.', { hold: 2.5 }],
-  ['form', 'עכשיו בונים *טפסנות*: תבניות מלוחות עץ, שלתוכן ייצקו את הבטון.', { hold: 2.5 }],
-  ['rebar', 'בתוך התבניות קושרים כלובי פלדה, ומחברים אותם לקוצים של הכלונסאות.', { hold: 1.5 }],
+  ['form', 'עכשיו בונים *טפסנות*: תבניות מלוחות עץ, שלתוכן ייצקו את הבטון.', { hold: 5.5 }],
+  ['rebar', 'בתוך התבניות קושרים כלובי פלדה, ומחברים אותם לקוצים של הכלונסאות.', { hold: 4.5 }],
   ['starters', 'במקום שבו יעמדו עמודים וקירות, משאירים קוצים חדשים שפונים למעלה.', { hold: 1 }],
   ['pour', 'מערבל אחרי מערבל שופך בטון אל המשאבה, והזרוע ממלאת את התבניות.', { hold: 4 }],
   ['vib', 'פועל מכניס לבטון *מרטט*: מוט רועד, שמוציא ממנו את בועות האוויר.', { hold: 3.5 }],
@@ -209,9 +209,43 @@ export default {
     const tF = T.form.t0;
     boom(tL1 + 0.5, tF + 2.6, 0);
 
-    // ---- formwork ----------------------------------------------------------------------------------
+    // ---- formwork: built by hand, sheet by sheet ---------------------------------------------------
+    // The forms of one cap are shown from close by: two carpenters carry a sheet with its studs, stand
+    // it on the line, and it is propped from behind. Then the rest rises, band after band.
     const forms = [];
     const coats = [];
+    const HP = HF + 0.07; // height of a sheet
+    const DEMO = [-9.8, 6.8];
+    const tCutF = tF + 5.4; // the close view ends
+    // the parts of the form along one edge, about (ox, oz): sheet and studs, and walers and props
+    const edgeParts = (e, ply, studs, props, ox = 0, oz = 0) => {
+      const mx = (e.a[0] + e.b[0]) / 2 - ox;
+      const mz = (e.a[1] + e.b[1]) / 2 - oz;
+      const [nx, nz] = e.n;
+      const alongX = nx === 0;
+      const yc = HP / 2; // relative to Y0
+      const size = (t, h, len = e.len) => (alongX ? [len, h, t] : [t, h, len]);
+      ply.add(mx + nx * 0.011, yc, mz + nz * 0.011, ...size(0.022, HP));
+      const n = Math.max(1, Math.round(e.len / 0.6));
+      for (let k = 0; k < n; k++) {
+        const u = ((k + 0.5) / n - 0.5) * e.len;
+        studs.add(mx + (alongX ? u : 0) + nx * 0.062, yc, mz + (alongX ? 0 : u) + nz * 0.062, ...size(0.08, HP, 0.06));
+      }
+      for (const y of [0.3, 1.15]) props.add(mx + nx * 0.125, y, mz + nz * 0.125, ...size(0.05, 0.1));
+      if (e.len >= 1.0) {
+        const nb = Math.max(1, Math.round(e.len / 2.0));
+        for (let k = 0; k < nb; k++) {
+          const u = ((k + 0.5) / nb - 0.5) * e.len;
+          const bx = mx + (alongX ? u : 0);
+          const bz = mz + (alongX ? 0 : u);
+          if (plan.inside(bx + ox + nx * 0.8, bz + oz + nz * 0.8) || plan.inside(bx + ox + nx * 1.5, bz + oz + nz * 1.5)) continue;
+          props.bar([bx + nx * 0.16, 1.1, bz + nz * 0.16], [bx + nx * 0.7, 0.03, bz + nz * 0.7], 0.05, 0.07);
+          props.add(bx + nx * 0.74, 0.08, bz + nz * 0.74, 0.07, 0.16, 0.07);
+        }
+      }
+    };
+    const isDemo = (e) => e.len > 0.9 && Math.hypot((e.a[0] + e.b[0]) / 2 - DEMO[0], (e.a[1] + e.b[1]) / 2 - DEMO[1]) < 0.7;
+    const rests = [];
     for (let i = 0; i < BANDS; i++) {
       const ply = new BoxBatch();
       const wood = new BoxBatch();
@@ -221,46 +255,132 @@ export default {
         const mz = (e.a[1] + e.b[1]) / 2;
         if (band(mx) !== i) continue;
         const [nx, nz] = e.n;
-        const alongX = nx === 0;
-        const H = HF + 0.07;
-        const yc = H / 2; // relative to Y0
-        const size = (t, h, len = e.len) => (alongX ? [len, h, t] : [t, h, len]);
-        ply.add(mx + nx * 0.011, yc, mz + nz * 0.011, ...size(0.022, H));
+        const size = (t, h, len) => (nx === 0 ? [len, h, t] : [t, h, len]);
         coat.add(mx + nx * 0.005, (HF - 0.01) / 2, mz + nz * 0.005, ...size(0.012, HF - 0.01, e.len + 0.02));
-        for (const y of [0.3, 1.15]) wood.add(mx + nx * 0.125, y, mz + nz * 0.125, ...size(0.05, 0.1));
-        const n = Math.max(1, Math.round(e.len / 0.6));
-        for (let k = 0; k < n; k++) {
-          const s = ((k + 0.5) / n - 0.5) * e.len;
-          const sx = mx + (alongX ? s : 0);
-          const sz = mz + (alongX ? 0 : s);
-          wood.add(sx + nx * 0.062, yc, sz + nz * 0.062, ...size(0.08, H, 0.06));
-        }
-        if (e.len >= 1.0) {
-          const nb = Math.max(1, Math.round(e.len / 2.0));
-          for (let k = 0; k < nb; k++) {
-            const s = ((k + 0.5) / nb - 0.5) * e.len;
-            const bx = mx + (alongX ? s : 0);
-            const bz = mz + (alongX ? 0 : s);
-            if (plan.inside(bx + nx * 0.8, bz + nz * 0.8) || plan.inside(bx + nx * 1.5, bz + nz * 1.5)) continue;
-            wood.bar([bx + nx * 0.16, 1.1, bz + nz * 0.16], [bx + nx * 0.7, 0.03, bz + nz * 0.7], 0.05, 0.07);
-            wood.add(bx + nx * 0.74, 0.08, bz + nz * 0.74, 0.07, 0.16, 0.07);
-          }
-        }
+        if (!isDemo(e)) edgeParts(e, ply, wood, wood);
       }
       const fg = new THREE.Group();
-      fg.add(ply.mesh(M.formFace), wood.mesh(M.wood));
+      const rest = new THREE.Group();
+      rest.add(ply.mesh(M.formFace), wood.mesh(M.wood));
+      fg.add(rest);
       fg.position.y = Y0;
-      fg.visible = false;
       g.add(fg);
       forms.push(fg);
+      rests.push(rest);
       const cm = coat.mesh(M.bitumen, { cast: false });
       cm.position.y = Y0;
       cm.visible = false;
       g.add(cm);
       coats.push(cm);
     }
-    A.stagger(BANDS, tF + 0.8, T.form.end - 0.8, (i, a, b) => A.drop(forms[i], a, a + Math.min(1.1, b - a), 2.6), 0.55);
-    label('טפסנות', new THREE.Vector3(-9.8, Y1 + 0.5, 6.8), tF + 2.2, T.form.end);
+    A.grow(rests[0], tF + 3.9, tF + 5.1, 'y');
+    A.stagger(BANDS - 1, tCutF + 0.4, T.form.end - 0.8, (i, a, b) => A.grow(rests[i + 1], a, a + Math.min(1.4, b - a), 'y'), 0.55);
+    label('טפסנות', new THREE.Vector3(DEMO[0], Y1 + 0.5, DEMO[1]), tF + 3.9, T.form.end);
+
+    // a stack of sheets and timber, in the cell beside the cap
+    {
+      const st = new BoxBatch();
+      for (let k = 0; k < 7; k++) st.add(-6.9 + (k % 2) * 0.03, 0.02 + k * 0.026, 3.2 + (k % 3) * 0.02, HP, 0.022, 1.1);
+      const tb = new BoxBatch();
+      for (let k = 0; k < 9; k++) tb.add(-6.9, 0.04 + Math.floor(k / 3) * 0.075, 4.25 + (k % 3) * 0.12, 2.4, 0.07, 0.1);
+      const stack = new THREE.Group();
+      stack.add(st.mesh(M.formFace), tb.mesh(M.wood));
+      stack.position.y = Y0;
+      g.add(stack);
+      A.span(stack, tF - 0.3, tCutF);
+    }
+
+    // the two sheets of the cap that are carried in: [edge test, lead path, follower path, start, arrive]
+    const carpenters = [];
+    const demoJobs = [
+      {
+        // the west side
+        pick: (e) => e.n[0] !== 0,
+        lead: [[-8.6, 5.3], [-9.7, 5.3], [-10.5, 5.5], [-10.72, 6.3], [-10.72, 7.2]],
+        tail: [[-7.2, 5.3], [-8.4, 5.3], [-9.6, 5.3], [-10.45, 5.4], [-10.72, 6.2]],
+        t0: tF + 0.2,
+        t1: tF + 1.9,
+        face: [-90, 0],
+      },
+      {
+        // the south side
+        pick: (e) => e.n[0] === 0,
+        lead: [[-8.3, 4.2], [-8.4, 5.6], [-8.6, 6.9], [-9.3, 7.62], [-10.3, 7.72]],
+        tail: [[-8.3, 2.8], [-8.3, 4.2], [-8.45, 5.7], [-8.65, 6.9], [-9.3, 7.72]],
+        t0: tF + 1.3,
+        t1: tF + 3.0,
+        face: [180, 90],
+      },
+    ];
+    for (const job of demoJobs) {
+      const e = plan.edges.find((x) => isDemo(x) && job.pick(x));
+      if (!e) continue;
+      const ox = (e.a[0] + e.b[0]) / 2;
+      const oz = (e.a[1] + e.b[1]) / 2;
+      const ply = new BoxBatch();
+      const studs = new BoxBatch();
+      const props = new BoxBatch();
+      edgeParts(e, ply, studs, props, ox, oz);
+      const sheet = new THREE.Group();
+      sheet.add(ply.mesh(M.formFace), studs.mesh(M.wood));
+      const prop = props.mesh(M.wood);
+      prop.position.set(ox, 0, oz);
+      forms[0].add(sheet, prop);
+      A.show(sheet, tF - 0.3);
+      A.pop(prop, job.t1 + 0.55, 0.3);
+      const pair = [job.lead, job.tail].map((path, k) => {
+        const w = walker(A, { vest: k ? 'vestOrange' : 'vest', helmet: 'helmetYellow', ground: () => Y0 });
+        g.add(w.g);
+        A.span(w.g, tF - 0.3, tCutF);
+        w.place(0, path[0][0], path[0][1], job.face[0]);
+        w.drive(job.t0, job.t1, path, { ease: 'io' });
+        const [x1, z1] = path[path.length - 1];
+        w.spin(job.t1 + 0.05, job.t1 + 0.4, x1, z1, job.face[0], job.face[1]);
+        w.arms = { L: 0.55, R: 0.55 };
+        carpenters.push({ w, t1: job.t1, k });
+        return w;
+      });
+      // the sheet rides between the two until they set it down on its line
+      const [la, ta] = [job.lead[job.lead.length - 1], job.tail[job.tail.length - 1]];
+      const yaw1 = Math.atan2(-(la[1] - ta[1]), la[0] - ta[0]);
+      A.each((t) => {
+        if (!sheet.visible) return;
+        const pa = pair[0].g.position;
+        const pb = pair[1].g.position;
+        const u = smooth((t - job.t1) / 0.3);
+        let yaw = Math.atan2(-(pa.z - pb.z), pa.x - pb.x) - yaw1;
+        if (yaw > Math.PI) yaw -= 2 * Math.PI;
+        if (yaw < -Math.PI) yaw += 2 * Math.PI;
+        sheet.position.set((pa.x + pb.x) / 2 + (ox - (pa.x + pb.x) / 2) * u, 0.16 * (1 - u), (pa.z + pb.z) / 2 + (oz - (pa.z + pb.z) / 2) * u);
+        sheet.rotation.y = yaw * (1 - u);
+      });
+    }
+    // once a sheet stands, one of the pair nails it
+    A.each((t) => {
+      for (const { w, t1, k } of carpenters) {
+        if (!w.g.visible) continue;
+        const on = t > t1 + 0.5;
+        w.arms.L = on ? 0.9 : 0.55;
+        w.arms.R = on ? (k ? 0.9 : 1.0 + 0.45 * Math.sin(t * 13)) : 0.55;
+      }
+    });
+
+    // two steel fixers by the cap that is shown from close by
+    const fixers = [[-3.9, 1.15], [-3.9, -1.1]].map(([x, z], i) => {
+      const p = person({ vest: i ? 'vestOrange' : 'vest', helmet: 'helmetYellow' });
+      p.position.set(x, Y0, z);
+      p.rotation.y = Math.atan2(z, -5 - x);
+      g.add(p);
+      A.span(p, T.rebar.t0 + 5.0, T.pour.t0 - 0.3);
+      return p;
+    });
+    A.each((t) => {
+      fixers.forEach((p, i) => {
+        if (!p.visible) return;
+        const w = Math.sin(t * (9 + i * 2) + i * 1.7);
+        p.pose({ armL: 0.8 + 0.12 * w, armR: 0.9 + 0.3 * w });
+      });
+    });
 
     // ---- reinforcement ---------------------------------------------------------------------------
     const tR = T.rebar.t0;
@@ -268,7 +388,11 @@ export default {
     const yb = 0.07;
     const yt = HF - 0.07;
     for (let i = 0; i < BANDS; i++) {
-      const b = new BoxBatch();
+      // tied in place, in three steps: the bottom bars, the stirrups, the top bars
+      const lo = new BoxBatch();
+      const mid = new BoxBatch();
+      const hi = new BoxBatch();
+      const at = (y) => (y <= yb + 0.07 ? lo : y >= yt - 0.01 ? hi : mid);
       const bx0 = i === 0 ? -99 : BX0 + i * BW;
       const bx1 = i === BANDS - 1 ? 99 : BX0 + (i + 1) * BW;
       for (const [x0, z0, x1, z1] of GROUND_BEAMS) {
@@ -278,47 +402,110 @@ export default {
         if (!alongX && (x0 < bx0 || x0 >= bx1)) continue;
         if (c - a < 0.05) continue;
         const len = c - a;
-        const mid = (a + c) / 2;
+        const mc = (a + c) / 2;
         for (const u of [-0.14, 0.14]) {
           for (const y of [yb, HF / 2, yt]) {
-            if (alongX) b.add(mid, y, z0 + u, len, 0.026, 0.026);
-            else b.add(x0 + u, y, mid, 0.026, 0.026, len);
+            if (alongX) at(y).add(mc, y, z0 + u, len, 0.026, 0.026);
+            else at(y).add(x0 + u, y, mc, 0.026, 0.026, len);
           }
         }
         for (let s = Math.ceil(a / 0.3) * 0.3; s < c; s += 0.3) {
           for (const u of [-0.16, 0.16]) {
-            if (alongX) b.add(s, HF / 2, z0 + u, 0.016, yt - yb + 0.05, 0.016);
-            else b.add(x0 + u, HF / 2, s, 0.016, yt - yb + 0.05, 0.016);
+            if (alongX) mid.add(s, HF / 2, z0 + u, 0.016, yt - yb + 0.05, 0.016);
+            else mid.add(x0 + u, HF / 2, s, 0.016, yt - yb + 0.05, 0.016);
           }
           for (const y of [yb - 0.02, yt + 0.02]) {
-            if (alongX) b.add(s, y, z0, 0.016, 0.016, 0.34);
-            else b.add(x0, y, s, 0.34, 0.016, 0.016);
+            if (alongX) at(y).add(s, y, z0, 0.016, 0.016, 0.34);
+            else at(y).add(x0, y, s, 0.34, 0.016, 0.016);
           }
         }
       }
       for (const [x, z] of PILES) {
         if (band(x) !== i) continue;
         const h = FOUND.cap / 2 - 0.08;
-        for (const [ux, uz] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) b.add(x + ux * h, HF / 2, z + uz * h, 0.026, yt - yb, 0.026);
+        for (const [ux, uz] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) mid.add(x + ux * h, HF / 2, z + uz * h, 0.026, yt - yb, 0.026);
         for (const y of [yb, HF * 0.36, HF * 0.66, yt]) {
           for (const s of [-1, 1]) {
-            b.add(x, y, z + s * (h + 0.02), 2 * h + 0.06, 0.018, 0.018);
-            b.add(x + s * (h + 0.02), y, z, 0.018, 0.018, 2 * h + 0.06);
+            at(y).add(x, y, z + s * (h + 0.02), 2 * h + 0.06, 0.018, 0.018);
+            at(y).add(x + s * (h + 0.02), y, z, 0.018, 0.018, 2 * h + 0.06);
           }
         }
         for (const u of [-0.3, 0, 0.3]) {
-          b.add(x + u, yb + 0.03, z, 0.022, 0.022, 2 * h);
-          b.add(x, yb + 0.055, z + u, 2 * h, 0.022, 0.022);
+          lo.add(x + u, yb + 0.03, z, 0.022, 0.022, 2 * h);
+          lo.add(x, yb + 0.055, z + u, 2 * h, 0.022, 0.022);
         }
       }
-      const cg = b.mesh(M.rebar);
+      const cg = new THREE.Group();
+      cg.add(lo.mesh(M.rebar), mid.mesh(M.rebar), hi.mesh(M.rebar));
       cg.position.y = Y0;
-      cg.visible = false;
       g.add(cg);
       cages.push(cg);
     }
-    A.stagger(BANDS, tR + 0.5, T.rebar.end - 1.4, (i, a, b) => A.drop(cages[i], a, a + Math.min(1.0, b - a), 2.2), 0.5);
+    const tTie = tR + 5.3; // after the bars were lowered into the pit
+    const tieOrder = [2, 1, 3, 0, 4, 5, 6, 7];
+    A.stagger(BANDS, tTie, T.rebar.end - 2.0, (k, a) => {
+      const [lo, mid, hi] = cages[tieOrder[k]].children;
+      A.drop(lo, a, a + 0.4, 0.4);
+      A.grow(mid, a + 0.5, a + 1.4, 'y');
+      A.drop(hi, a + 1.45, a + 1.85, 0.35);
+    }, 0.3);
     label('כלוב פלדה', new THREE.Vector3(-5, Y1 + 0.35, 0), T.rebar.end - 2.6, T.rebar.end);
+
+    // the bars come on a crane truck, which lowers them into the pit in a bundle
+    {
+      const truck = craneTruck(A, { paint: 'white' });
+      g.add(truck.g, truck.world);
+      const park = [16.0, 6.9];
+      const tIn = tF + 5.0;
+      A.show(truck.g, tIn);
+      truck.place(0, 60, 18.6, 180);
+      truck.drive(tIn, tIn + 4.2, [[60, 18.6], [30, 18.5], [22.5, 17.4], [19.2, 15], [17.2, 12.2], [park[0], 9.6], park], { ease: 'out' });
+      A.tween(truck.crane, 'legs', tR - 1.6, tR - 0.8, 1, 'io', 0);
+      const bundle = new THREE.Group();
+      const bb = new BoxBatch();
+      const rnd = rng(11);
+      for (let k = 0; k < 32; k++) bb.add(((k % 8) - 3.5) * 0.055 + rnd() * 0.01, 0.03 + Math.floor(k / 8) * 0.05, 0, 0.04, 0.04, 3.4 + rnd() * 0.15);
+      bundle.add(bb.mesh(M.rebar));
+      bundle.add(mesh(new BoxBatch().add(0, 0.11, -1.0, 0.5, 0.24, 0.04).add(0, 0.11, 1.0, 0.5, 0.24, 0.04).build(), M.black));
+      const sling = mesh(new BoxBatch().bar([0, 0.22, -1.0], [0, 1.0, 0], 0.03).bar([0, 0.22, 1.0], [0, 1.0, 0], 0.03).build(), M.black, { cast: false });
+      bundle.add(sling);
+      g.add(bundle);
+      const deckY = 1.27;
+      const from = new THREE.Vector3(park[0], deckY, park[1] + 1.55);
+      const dest = new THREE.Vector3(8.3, Y0 + 0.02, 4.2);
+      const tUp = tR + 0.7;
+      const pos = { x: from.x, y: from.y, z: from.z, k: 0 }; // k: 0 on the truck, 1 on the hook or down
+      A.set(pos, 'k', tUp, 1);
+      A.tween(pos, 'y', tUp, tUp + 0.9, 3.0, 'io', from.y);
+      A.tween(pos, 'x', tUp + 0.8, tUp + 2.6, dest.x, 'io', from.x);
+      A.tween(pos, 'z', tUp + 0.8, tUp + 2.6, dest.z, 'io', from.z);
+      A.tween(pos, 'y', tUp + 2.5, tUp + 3.8, dest.y, 'io');
+      A.span(bundle, tIn, T.rebar.end - 1.2);
+      A.span(sling, tR - 0.2, tUp + 4.0);
+      const v = new THREE.Vector3();
+      A.each(() => {
+        if (!truck.g.visible) return;
+        if (pos.k < 0.5) {
+          truck.g.updateMatrixWorld(true);
+          v.set(-1.55, deckY, 0);
+          truck.g.localToWorld(v);
+          bundle.position.copy(v);
+          bundle.rotation.y = truck.g.rotation.y - Math.PI / 2;
+        } else {
+          bundle.position.set(pos.x, pos.y, pos.z);
+          bundle.rotation.y = 0;
+        }
+        truck.crane.target.set(bundle.position.x, bundle.position.y + 1.0, bundle.position.z);
+      });
+      truck.crane.drop = 0.9;
+      A.tween(truck.crane, 'on', tR - 0.7, tR + 0.5, 1, 'io', 0);
+      A.tween(truck.crane, 'on', tUp + 4.1, tUp + 5.3, 0);
+      A.tween(truck.crane, 'legs', tUp + 5.2, tUp + 6.0, 0);
+      const tOut = tUp + 6.2;
+      truck.drive(tOut, tOut + 3.2, [park, [park[0], 9.6], [17.2, 12.2], [19.2, 15], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+      truck.drive(tOut + 3.3, tOut + 6.3, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
+      A.hide(truck.g, tOut + 6.3);
+    }
 
     // ---- starter bars for the columns and the walls ----------------------------------------
     const tSt = T.starters.t0;
@@ -553,7 +740,7 @@ export default {
       p.position.set(x, Y0, z);
       p.rotation.y = ry;
       g.add(p);
-      A.span(p, tF + 0.4 + i * 0.3, T.seal.end + 0.6);
+      A.span(p, tCutF, T.seal.end + 0.6);
       return p;
     });
     A.each((t) => {
@@ -577,11 +764,18 @@ export default {
     cam.to(tPu + 2.6, tPu + 5.2, { az: -44, el: 12, d: 58, at: [8, 7, -3] });
     cam.to(T.pump.end - 2.4, T.pump.end - 0.4, { az: 22, el: 19, d: 86, at: [6, 6, -2] });
     cam.to(tL, tL + 3, { az: 22, el: 30, d: 80, at: [3, 2, 0] });
-    cam.to(tL + 3.2, T.lean.end, { az: 12, el: 34, d: 76, at: [2, 1, 0] }, 'lin');
-    cam.to(tF, tF + 2.4, { az: -14, el: 30, d: 54, at: [0, -1, 0] });
-    cam.to(tF + 2.6, T.form.end, { az: 6, el: 32, d: 50, at: [0, -1, 0] }, 'lin');
-    cam.to(tR, tR + 2.5, { az: 22, el: 30, d: 34, at: [-3, -1, 0] });
-    cam.to(tR + 3.2, T.rebar.end - 1, { az: 30, el: 30, d: 13, at: [-5, -0.7, 0] });
+    cam.to(tL + 3.2, T.lean.end - 0.6, { az: 12, el: 34, d: 76, at: [2, 1, 0] }, 'lin');
+    // carpenters stand the first sheets by hand
+    cam.cut(tF - 0.3, { az: -44, el: 40, d: 14, at: [-9.3, -0.6, 6.2], fov: 30 });
+    cam.to(tF, tF + 5.0, { az: -34, el: 38, d: 11.5, at: [-9.7, -0.6, 6.6] });
+    cam.cut(tF + 5.4, { az: -14, el: 30, d: 54, at: [0, -1, 0], fov: 30 });
+    cam.to(tF + 5.5, T.form.end - 0.6, { az: 6, el: 32, d: 50, at: [1, -1, 0] }, 'lin');
+    // the crane truck lowers the bars into the pit
+    cam.cut(tR - 0.3, { az: 24, el: 24, d: 23, at: [13, 0.9, 6], fov: 30 });
+    cam.to(tR, tR + 4.4, { az: 10, el: 30, d: 19, at: [11, 0.2, 5.2] }, 'lin');
+    // and the cages are tied in place
+    cam.cut(tR + 5.0, { az: 34, el: 44, d: 12, at: [-4.8, -0.6, 0], fov: 30 });
+    cam.to(tR + 5.1, T.rebar.end - 1, { az: 26, el: 48, d: 9.5, at: [-4.8, -0.7, 0] }, 'lin');
     cam.to(tSt, tSt + 2.2, { az: 24, el: 30, d: 26, at: [3, 0, 1] });
     cam.to(tSt + 2.6, T.starters.end - 0.8, { az: 6, el: 31, d: 26, at: [0, 0, 2.5] });
     // a mixer backs up to the pump's hopper and pours into it
