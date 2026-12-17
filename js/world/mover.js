@@ -128,6 +128,7 @@ export class Mover {
 
 /** Register a mover with the animation so it updates every frame. */
 export function run(A, mover) {
+  (A.movers || (A.movers = [])).push(mover); // for tools/audit.mjs
   A.each((t) => mover.update(t));
   return mover;
 }

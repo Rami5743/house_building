@@ -147,6 +147,7 @@ export function dumpTruck(A, { paint = 'white', body = 'orange', ground = null }
     ram.visible = tip > 0.03;
   };
   A.each(sync);
+  m.kind = 'dumpTruck';
   return m;
 }
 
@@ -253,6 +254,7 @@ export function craneTruck(A, { paint = 'white', ground = null } = {}) {
     pivot.copy(tip);
   });
   m.crane.tip = pivot;
+  m.kind = 'craneTruck';
   return m;
 }
 
@@ -368,6 +370,7 @@ export function mixerTruck(A, { paint = 'white', ground = null } = {}) {
     stream.position.set(-3.9 - LEN * Math.cos(a) - 0.05, 2.0 - LEN * Math.sin(a), 0);
     stream.scale.set(m.state.pour, m.state.drop, m.state.pour);
   });
+  m.kind = 'mixerTruck';
   return m;
 }
 
@@ -552,5 +555,6 @@ export function concretePump(A, { paint = 'red', ground = null } = {}) {
     m.boom.tip.set(lx, ly - HOSE, lz);
     g.localToWorld(m.boom.tip);
   });
+  m.kind = 'concretePump';
   return m;
 }

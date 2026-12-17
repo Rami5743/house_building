@@ -383,6 +383,19 @@ export default {
       tops.push(top);
       world.piles.push({ x, z, bars: top, cap });
     });
+    // the concrete is poured a little higher than needed: the top of a pile is weak, mixed
+    // with soil, and is broken off later. It stands out of the ground as a rough stub.
+    const stubMat = new THREE.MeshStandardMaterial({ color: 0x8c877c, roughness: 1 });
+    const stubGeo = new THREE.CylinderGeometry(PILE.r + 0.02, PILE.r + 0.05, PILE.stub, 14);
+    stubGeo.translate(0, PILE.stub / 2, 0);
+    for (const p of world.piles) {
+      p.stub = new THREE.Mesh(stubGeo, stubMat);
+      p.stub.castShadow = true;
+      p.stub.receiveShadow = true;
+      p.stub.rotation.x = Math.PI / 2; // the disc it stands on lies flat
+      p.cap.add(p.stub);
+    }
+    world.stubMat = stubMat;
     spinTo(tL, 0);
     spinTo(tL + n * cycle, 9);
     // the marks have done their work

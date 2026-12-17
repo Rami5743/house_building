@@ -99,7 +99,7 @@ export const PILES = [
   [9.7, -1.4], [6.9, -1.4], [9.7, 1.4], [6.9, 1.4],
   [-2.9, 2.5], [-0.2, 2.5], [2.4, 2.5], [-2.9, 6.7], [-0.2, 6.7], [2.4, 6.7],
 ];
-export const PILE = { r: 0.3, depth: 11 };
+export const PILE = { r: 0.3, depth: 11, stub: 0.32 };
 
 /**
  * The foundation: a grid of concrete on the floor of the pit, over a thin

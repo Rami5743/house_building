@@ -274,6 +274,7 @@ export function dozer(A, { ground = null } = {}) {
     heap.visible = m.state.heap > 0.02;
     heap.scale.set(0.6 + 0.4 * m.state.heap, Math.max(0.01, m.state.heap), 1);
   });
+  m.kind = 'dozer';
   return m;
 }
 
@@ -353,6 +354,7 @@ export function loader(A, { ground = null } = {}) {
     soil.visible = m.state.load > 0.02;
     soil.scale.set(0.7 + 0.3 * m.state.load, Math.max(0.01, m.state.load), 1);
   });
+  m.kind = 'loader';
   return m;
 }
 
@@ -491,6 +493,7 @@ export function excavator(A, { ground = null } = {}) {
     link(ramBucket, ex + 0.5 * c2 - 0.36 * s2, ey + 0.5 * s2 + 0.36 * c2, tx + 0.3 * Math.cos(phi + 1.2), ty + 0.3 * Math.sin(phi + 1.2));
   };
   A.each(sync);
+  m.kind = 'excavator';
   return m;
 }
 
@@ -545,6 +548,7 @@ export function roller(A, { ground = null } = {}) {
   A.each((t) => {
     drum.position.y = R + m.state.vib * 0.02 * Math.sin(t * 75);
   });
+  m.kind = 'roller';
   return m;
 }
 
@@ -685,5 +689,6 @@ export function pilingRig(A, { ground = null } = {}) {
     const sn = Math.sin(lean);
     for (const r of rams) link(r, 1.4, 2.3, PIV[0] - 5 * sn, PIV[1] + 5 * c);
   });
+  m.kind = 'pilingRig';
   return m;
 }

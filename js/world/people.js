@@ -56,6 +56,7 @@ export function walker(A, opts = {}) {
     p.rotation.z = 0; // people stay upright on slopes
   };
   run(A, m);
+  m.kind = 'walker';
   return m;
 }
 

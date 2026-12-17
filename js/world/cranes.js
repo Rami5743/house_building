@@ -201,6 +201,7 @@ export function towerCrane(A, { x = 0, z = 0, sections = 9, jib = 36 } = {}) {
     block.position.set(r, hy, 0);
     m.hook.set(x + Math.cos(s.slew) * r, H + hy, z - Math.sin(s.slew) * r);
   });
+  m.kind = 'towerCrane';
   return m;
 }
 
@@ -303,6 +304,7 @@ export function mobileCrane(A, { paint = 'yellow', ground = null } = {}) {
     m.hook.set(tx, hookY, tz);
     g.localToWorld(m.hook);
   });
+  m.kind = 'mobileCrane';
   return m;
 }
 

@@ -253,6 +253,7 @@ export default {
       const c = car(colour);
       put(c);
       const m = run(A, new Mover(c, { ground, length: 2.6 }));
+      m.kind = 'car';
       const z = bayZ(bay);
       m.place(0, 70, 18.6, 180);
       A.show(c, t0);
