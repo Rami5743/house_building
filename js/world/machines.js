@@ -208,27 +208,31 @@ export function dozer(A, { ground = null } = {}) {
   const bl = new THREE.Group(); // parts are given in the machine's own coordinates, blade down
   bl.position.set(-PX, -PY, 0);
   bladeG.add(bl);
-  const RB = 1.45;
-  const bladeGeo = new THREE.CylinderGeometry(RB, RB, 3.5, 14, 1, true, Math.PI * 1.5 - 0.445, 0.89);
-  bladeGeo.rotateX(Math.PI / 2);
-  const faceMat = M.steel.clone();
-  faceMat.side = THREE.DoubleSide;
-  bl.add(mesh(bladeGeo, faceMat, { pos: [2.4 + RB, 0.645, 0] }));
+  // The moldboard: a thick plate curved like a C, its top curling forward so that the soil rolls
+  // in front of it. It is painted like the machine; only the cutting edge below is bare steel.
+  const W = 3.5;
+  const FRONT = [[2.5, 0.16], [2.43, 0.34], [2.375, 0.56], [2.355, 0.8], [2.375, 1.04], [2.44, 1.25], [2.56, 1.42], [2.66, 1.5]];
+  const BACK = [[2.6, 1.55], [2.46, 1.46], [2.33, 1.28], [2.265, 1.05], [2.245, 0.8], [2.265, 0.55], [2.32, 0.34], [2.4, 0.16]];
+  bl.add(profile([...FRONT, ...BACK], W, M.yellow));
   const by = new BoxBatch();
   const bd = new BoxBatch();
   const bs = new BoxBatch();
-  by.add(2.33, 0.66, 0, 0.1, 1.1, 3.44); // the back plate
-  by.add(2.47, 1.275, 0, 0.18, 0.05, 3.5); // the lip along the top
-  bd.add(2.23, 1.08, 0, 0.12, 0.12, 3.3);
-  bd.add(2.22, 0.36, 0, 0.16, 0.18, 3.3);
-  for (const z of [-1.2, -0.4, 0.4, 1.2]) bd.add(2.24, 0.72, z, 0.1, 0.62, 0.06);
-  bs.add(2.5, 0.07, 0, 0.13, 0.12, 3.52); // the cutting edge
+  // the box beams and ribs that stiffen its back
+  by.add(2.2, 1.12, 0, 0.16, 0.2, W - 0.1);
+  by.add(2.16, 0.4, 0, 0.2, 0.24, W - 0.1);
+  for (const z of [-1.3, -0.45, 0.45, 1.3]) by.add(2.19, 0.76, z, 0.12, 0.56, 0.07);
+  // the cutting edge, bolted on below, and a corner bit at each end
+  bl.add(profile([[2.43, 0.0], [2.56, 0.0], [2.52, 0.2], [2.4, 0.2]], W + 0.02, M.steel));
+  for (let i = 0; i < 9; i++) bs.add(2.515, 0.12, -1.6 + i * 0.4, 0.03, 0.05, 0.05); // its bolts
   for (const s of [1, -1]) {
-    bs.add(2.51, 0.12, s * 1.7, 0.15, 0.22, 0.13);
-    bl.add(profile([[2.28, 0.02], [2.55, 0.02], [2.46, 0.3], [2.41, 0.645], [2.46, 1.0], [2.55, 1.27], [2.28, 1.27]], 0.05, M.yellow, { pos: [0, 0, s * 1.74] }));
-    bd.bar([PX, PY, s * 1.45], [2.3, 0.3, s * 1.45], 0.17); // push arm
-    bs.bar([1.2, 0.42, s * 1.45], [2.28, 1.02, s * 1.2], 0.07); // brace that holds the blade's angle
-    bd.add(2.2, 0.98, s * 0.8, 0.14, 0.16, 0.16); // lug for the lift cylinder
+    bl.add(profile([[2.4, -0.02], [2.6, -0.02], [2.56, 0.24], [2.38, 0.24]], 0.3, M.steelDark, { pos: [0, 0, s * (W / 2 - 0.13)] }));
+    // the end plates close the curve at both sides
+    bl.add(profile([[2.16, 0.05], [2.58, 0.05], [2.5, 0.3], [2.44, 0.56], [2.42, 0.8], [2.44, 1.04], [2.5, 1.25], [2.6, 1.42], [2.7, 1.55], [2.2, 1.55]], 0.06, M.yellow, { pos: [0, 0, s * (W / 2 + 0.02)] }));
+    by.bar([PX, PY, s * 1.45], [2.2, 0.36, s * 1.45], 0.2); // push arm
+    bd.add(2.12, 0.38, s * 1.45, 0.2, 0.34, 0.3); // where the arm meets the blade
+    bs.bar([1.1, 0.44, s * 1.45], [2.18, 1.1, s * 1.25], 0.08); // the strut that sets the blade's tilt
+    bd.add(1.1, 0.46, s * 1.45, 0.22, 0.2, 0.26);
+    bd.add(2.16, 1.0, s * 0.8, 0.16, 0.2, 0.18); // lug for the lift cylinder
   }
   bl.add(by.mesh(M.yellow), bd.mesh(M.yellowDark), bs.mesh(M.steelDark));
   for (const s of [1, -1]) bladeG.add(cyl(0.12, 0.12, M.steelDark, { axis: 'z', seg: 12, pos: [0, 0, s * 1.45] }));
@@ -236,8 +240,8 @@ export function dozer(A, { ground = null } = {}) {
   // two hydraulic cylinders beside the radiator lift it
   const AX = 1.62;
   const AY = 1.86;
-  const LX = 2.2;
-  const LY = 0.98;
+  const LX = 2.16;
+  const LY = 1.0;
   const rams = [];
   for (const s of [1, -1]) {
     dark.add(1.72, AY, s * 0.72, 0.22, 0.18, 0.2);

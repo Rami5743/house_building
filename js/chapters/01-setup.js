@@ -245,10 +245,13 @@ export default {
       const leafG = group([b.mesh(M.galv), mesh(new BoxBatch().add(1.5, 1.04, 0.03, 2.9, FH - 0.2, 0.03).build(), M.fenceBlue)]);
       return leafG;
     };
+    // a sliding gate: each leaf runs along the outside of the fence, so that an open leaf is in
+    // nobody's way, neither in the yard nor in the opening
+    const GZ = fz1 + 0.13;
     const gateL = leaf();
-    gateL.position.set(GATE.x0, 0, fz1);
+    gateL.position.set(GATE.x0, 0, GZ);
     const gateR = leaf();
-    gateR.position.set(GATE.x1, 0, fz1);
+    gateR.position.set(GATE.x1, 0, GZ);
     gateR.rotation.y = Math.PI;
     const gp = new BoxBatch();
     gp.add(GATE.x0, 1.15, fz1, 0.14, 2.3, 0.14);
@@ -262,13 +265,12 @@ export default {
     // open and close: world.gate.open(t0, t1) / close(t0, t1)
     world.gate = {
       open(t0, t1 = t0 + 1.2) {
-        // the leaves swing past a right angle, away from the opening: long trucks turn in here
-        A.tween(gateL.rotation, 'y', t0, t1, Math.PI * 0.64);
-        A.tween(gateR.rotation, 'y', t0, t1, Math.PI * 0.36);
+        A.tween(gateL.position, 'x', t0, t1, GATE.x0 - 3.0);
+        A.tween(gateR.position, 'x', t0, t1, GATE.x1 + 3.0);
       },
       close(t0, t1 = t0 + 1.2) {
-        A.tween(gateL.rotation, 'y', t0, t1, 0);
-        A.tween(gateR.rotation, 'y', t0, t1, Math.PI);
+        A.tween(gateL.position, 'x', t0, t1, GATE.x0);
+        A.tween(gateR.position, 'x', t0, t1, GATE.x1);
       },
     };
     world.gate.open(T.gate.t0 + 2.4, T.gate.t0 + 3.8);
@@ -360,7 +362,7 @@ export default {
       mesh(new THREE.PlaneGeometry(3.4, 1.49), std({ map: signTexture(), roughness: 0.6 }), { pos: [0, 0, 0.035], cast: false }),
       mesh(new BoxBatch().add(0, 0, 0, 3.5, 1.59, 0.05).build(), M.galv),
     ]);
-    sign.position.set(10.2, 1.15, fz1 + 0.06);
+    sign.position.set(9.5, 1.15, fz1 + 0.06);
     g.add(sign);
     A.drop(sign, T.sign.t0 + 0.2, T.sign.t0 + 0.9, 1.8, 'bounce');
 
@@ -431,7 +433,7 @@ export default {
     cam.to(T.yard.t0 - 0.2, T.yard.t0 + 2.2, { az: 40, el: 30, d: 52, at: [17, 0.5, 2] });
     cam.to(tO.t0 - 0.3, tO.t0 + 3.5, { az: 30, el: 22, d: 46, at: [19, 2, 9] });
     cam.to(liftT - 0.6, liftT + 2.2, { az: 26, el: 22, d: 36, at: [19.5, 2.4, 6] });
-    cam.to(T.sign.t0 - 0.5, T.sign.t0 + 1.2, { az: 6, el: 7, d: 15, at: [10.6, 1.4, 12.8] });
+    cam.to(T.sign.t0 - 0.5, T.sign.t0 + 1.2, { az: 6, el: 7, d: 15, at: [9.9, 1.4, 12.8] });
     cam.to(T.power.t0 - 0.4, T.power.t0 + 1.3, { az: -24, el: 20, d: 17, at: [22.2, 1.2, 10.9] });
     cam.to(T.water.t0 - 0.2, T.water.t0 + 1.4, { az: -22, el: 32, d: 21, at: [20.4, 0.2, 15.2] });
     cam.to(T.ready.t0 - 0.4, T.ready.end + 0.6, wide);

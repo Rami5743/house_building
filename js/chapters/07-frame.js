@@ -61,11 +61,11 @@ export default {
     // the mobile crane
     const mc = mobileCrane(A, {});
     g.add(mc.g);
-    const MC = [17.3, 0]; // its outriggers reach 2.9 m to each side: clear of the office
+    const MC = [17.3, 3]; // clear of the office (its outriggers reach 2.9 m to each side) and of the base that waits
     world.gate.open(tA - 0.8);
     A.show(mc.g, tA - 0.4);
     mc.place(0, 60, 18.6, 180);
-    mc.drive(tA - 0.4, tA + 4.2, [[60, 18.6], [30, 18.5], [22.5, 17.2], [18.4, 13.6], [17.4, 8], [17.3, 3], MC], { ease: 'io' });
+    mc.drive(tA - 0.4, tA + 4.2, [[60, 18.6], [30, 18.5], [22.5, 17.2], [18.4, 13.6], [17.4, 9.5], [17.3, 6], MC], { ease: 'io' });
     A.tween(mc.crane, 'legs', tA + 4.3, tA + 5.4, 1, 'io', 0);
     label('מנוף נייד', () => mc.g.position.clone().add(V(0, 4.6, 0)), T.mobile.t0 + 0.2, T.mobile.t0 + 4);
     const tMo = T.mobile.t0;
@@ -215,7 +215,7 @@ export default {
     const tRe = T.reach.t0;
     A.tween(mc.crane, 'on', tRe - 0.4, tRe + 2.0, 0);
     A.tween(mc.crane, 'legs', tRe + 2.0, tRe + 2.8, 0);
-    mc.drive(tRe + 2.9, tRe + 6.2, [MC, [17.3, 3], [17.4, 8], [18.4, 13.6], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
+    mc.drive(tRe + 2.9, tRe + 6.2, [MC, [17.3, 6], [17.4, 9.5], [18.4, 13.6], [22.5, 17.4], [29, 18.7]], { reverse: true, ease: 'io' });
     mc.drive(tRe + 6.3, tRe + 9.5, [[29, 18.7], [10, 18.6], [-80, 18.6]], { ease: 'in' });
     A.hide(mc.g, tRe + 9.5);
     world.gate.close(tRe + 8);

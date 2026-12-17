@@ -501,13 +501,13 @@ export default {
       const z = bayZ(bay);
       m.place(0, 70, 18.6, 180);
       A.show(c, t0);
-      m.drive(t0, t1, [[70, 18.6], [30, 18.6], [21.5, 17.6], [18.0, 14], [17.2, z + 6.5], [18.3, z + 1.4], [21.9, z]], { ease: 'out' });
+      m.drive(t0, t1, [[70, 18.6], [30, 18.6], [21.5, 17.6], [18.0, 14], [17.2, z + 6.5], [18.3, z + 1.4], [21.5, z]], { ease: 'out' });
       return c;
     };
     drive(0xb23a34, tE - 1.5, tE + 3.2, 5);
     drive(0x3d5f8f, tE + 0.3, tE + 5.0, 3);
     const still = put(car(0xd8d8d4));
-    still.position.set(21.9, PV, bayZ(7));
+    still.position.set(21.5, PV, bayZ(7));
     A.show(still, T.permit.end - 0.1);
     const stepsY = (x, z) => (z < LAND[3] ? B.y0 : z < 8.7 ? 0.2 : z < 9.0 ? 0.1 : z < LOT.z1 ? PV : 0.14);
     const tenant = (vest, t0, x) => {
