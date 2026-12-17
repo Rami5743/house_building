@@ -1,0 +1,15 @@
+# Gemini narration production
+
+Use the script and timing from [the reading guide](gemini-reading-guide.md) and [the narration plan](plan.json). Keep the spoken text unchanged. Choose one neutral male voice (Charon) for the entire film. Give the voice calm, plain delivery directions separately from the lines it should read.
+
+## Produce and transfer a pilot
+
+1. Start with a small group of whole sentences. Give Gemini each exact WAV filename and the text it should read. Request an actual ZIP containing one PCM16 mono WAV at 24 kHz for each sentence. Do not count a filename, a code example, or a statement that recording is complete as a file.
+2. Once a real ZIP appears, download it. If the direct download does not transfer the file, use a separate request in the **same** Gemini conversation:
+   > אל תקליט מחדש. שמור את קובץ הזיפ שכבר יצרת בדרייב הפרטי של החשבון המחובר והחזר קישור לקובץ. אל תשנה את הרשאות השיתוף ואל תפרסם אותו. אם כלי השמירה לא זמין, אמור זאת במפורש.
+3. Open the Drive result in that account. Check that it is a real ZIP with the expected WAV members; then download it to the workspace. A Drive link or preview alone does not verify that the audio is available for editing. If the Gemini chat has no file tool or local transfer does not work, use an approved, securely configured Gemini API credential with [the narration tools](README.md) rather than running a larger batch in a blocked path.
+4. Check the downloaded ZIP for integrity and exact sentence IDs, then verify the audio format and listen to the actual WAVs. Check words, stress, pronunciation, normal speaking intensity, and whether the takes fit their windows. Retake any failed sentence as a whole; do not patch a word in isolation. Only proceed to the remaining chapters after the pilot passes.
+
+## Integrate on the site
+
+Assemble the verified takes against the caption timings. Verify any split across adjacent captions against the actual audio, and preserve all intentional silence, including the final 24.1 seconds. Keep the animation and captions unchanged. Drive the site's picture and captions from the same media clock as the audio, and verify start, pause, seeking, speed changes, and the ending on the published site. Do not use an unverified take in the live soundtrack.
