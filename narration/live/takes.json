@@ -97,7 +97,7 @@
     "batch-15/08-slab-016.wav",
     "batch-16/09-rise-002.wav",
     "batch-16/09-rise-005.wav",
-    "batch-16/09-rise-006.wav",
+    "batch-44/09-rise-006.wav",
     "batch-16/09-rise-007.wav",
     "batch-16/09-rise-008.wav",
     "batch-16/09-rise-009.wav",
@@ -389,6 +389,12 @@
       [
         0,
         57360
+      ]
+    ],
+    "09-rise-006": [
+      [
+        0,
+        128160
       ]
     ]
   }
