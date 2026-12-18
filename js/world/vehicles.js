@@ -137,7 +137,7 @@ export function dumpTruck(A, { paint = 'white', body = 'orange', ground = null }
     soil.visible = load > 0.02;
     soil.scale.set(0.5 + 0.5 * load, Math.max(0.001, load), 0.6 + 0.4 * load);
     soil.position.y = 0.12 + 0.55 * load;
-    bed.rotation.z = -tip;
+    bed.rotation.z = tip; // the front of the body goes up, about the hinge at the tail
     // ram from the frame to the body
     _a.set(0.6, 0.95, 0);
     _b.set(-4.0 + 4.4 * Math.cos(tip), 1.18 + 4.4 * Math.sin(tip), 0);
