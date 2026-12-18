@@ -163,7 +163,20 @@
     "batch-04/03-excavation-010.wav",
     "batch-27/03-excavation-011.wav",
     "batch-27/04-piles-002.wav",
-    "batch-27/04-piles-007.wav"
+    "batch-27/04-piles-007.wav",
+    "batch-06/04-piles-010.wav",
+    "batch-28/04-piles-011.wav",
+    "batch-06/04-piles-015.wav",
+    "batch-28/04-piles-016.wav",
+    "batch-28/05-foundations-009.wav",
+    "batch-28/05-foundations-010.wav",
+    "batch-29/05-foundations-018.wav",
+    "batch-29/06-groundslab-010.wav",
+    "batch-29/07-frame-012.wav",
+    "batch-29/09-rise-004.wav",
+    "batch-18/10-blocks-006.wav",
+    "batch-29/10-blocks-007.wav",
+    "batch-26/14-finish-010.wav"
   ],
   "cuts": {
     "01-setup-003": [

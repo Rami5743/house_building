@@ -7,23 +7,14 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `00-intro-003` | Retake: the two versions sound ambiguous to independent transcription at “בן חמש”. Give “בֶּן חמש” clearly, without adding a word or a dramatic pause. |
 | `02-stripping-005` | Verify or retake “פס אחרי פס”; the check returned “פס אחר פס”. |
 | `02-stripping-006` | Recheck the opening terminology “יָעֶה אוֹפַנִּי” and verify the split after “גדולה” before including both caption fragments. |
-| `04-piles-010`, `04-piles-011` | Keep 010. Verify or retake 011, especially “לא יתקשה” rather than “לא התקשה”. These share a cue. |
 | `04-piles-013`, `04-piles-014` | Verify no extra מ at the start of 013. Retake 014 with “יתחבר”, not “מתחבר”. |
-| `04-piles-015`, `04-piles-016` | Keep 015. Verify “עשרים ושישה” in 016; the two independent transcripts did not agree. These share a cue. |
 | `05-foundations-001`, `05-foundations-002` | Verify the initial vowel of “כְּלוֹנְסָאוֹת” in 001, or retake. Keep 002; these share a cue. |
 | `05-foundations-005` | Retake with a clear boundary in “כל כלונס” and the sound of “מסתתים” preserved. |
-| `05-foundations-009` | Verify “טַפְסָנוּת” without an extra consonant or altered stress. The transcriptions alone are inconclusive on pronunciation. |
-| `05-foundations-010` | Verify the initial vowel in “כְּלוֹנְסָאוֹת”; transcription dropped it. |
 | `05-foundations-013` | Verify “פועל” and the stress of the device name “מַרְטֵט”; retake if unclear. |
 | `05-foundations-014`, `05-foundations-015` | Keep 014. Verify or retake “זו האשפרה” in 015; independent transcription heard “ההשפרה”. They share a cue. |
-| `05-foundations-018` | Retake naturally a little brisker: 6.52 s without safe trailing trim for a 6.20 s cue. |
 | `06-groundslab-005`, `06-groundslab-006` | Verify the pronunciation of “מְרַתְּכִים” and “הַאֲרָקַת”; same cue, keep both out until verified. |
-| `06-groundslab-010` | Verify “יְרִיעַת ניילון”; the independent transcript returned “יריית”. Retake if the distinction is not clear. |
-| `07-frame-012` | Verify “העגורן” (עֲגוּרָן), not “העגורון”; retake the whole sentence if the first word is wrong. |
 | `08-slab-005` | Retake exact “העגורן מרים את הברזל.” Independent transcription returned “העגורון”. Keep the intentional 8.9 s visual hold; verify the quiet split in 006 before integrating its two cues with 005/007. |
-| `09-rise-004` | Verify or retake the pronunciation of לִבְנֵי בטון; independent transcription returned לבנה. |
 | `10-blocks-005` | Retake for the 4.60 s cue; 5.21 s take has no safe edge trim that covers the excess. |
-| `10-blocks-006`, `10-blocks-007` | Keep 006. Verify or retake 007 with “כך הבלוקים”, not “ככה בלוקים”. Keep the shared cue out until both pass. |
 | `11-systems-001`, `11-systems-002` | Keep 001. Retake 002 with the exact full text, naturally around 5.2 s so both sentences and pause fit 6.70 s. |
 | `11-systems-007` | Retake with clearly separated בְּתוֹךְ הַדִּירָה, not חדירה, in its 6.30 s window. |
 | `11-systems-011` | Verify or retake the phrase נוֹסֵעַ הַתָּא, not נושא ההתא. |
@@ -37,5 +28,4 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `14-finish-005` | Retake for 5.00 s; current take exceeds by 0.57 s. |
 | `14-finish-006` | Verify or retake מְטַאְטְאִים; independent transcription missed the word. |
 | `14-finish-007` | Verify or retake חֲדַר אַשְׁפָּה, not השפעה. |
-| `14-finish-010` | Keep the original script. Independent transcription rendered פורסים; that and פּוֹרְשִׂים are homophonous, so verify which was said by checking the audio in context before any retake. |
 | `14-finish-012` | Retake for 6.50 s; current pause-heavy take is 6.83 s. Keep each item in the checklist. |
