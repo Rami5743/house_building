@@ -17,7 +17,37 @@
     "batch-01/01-setup-014.wav",
     "batch-01/01-setup-015.wav",
     "batch-01/01-setup-016.wav",
-    "batch-02/02-stripping-003.wav"
+    "batch-02/02-stripping-003.wav",
+    "pilot/01-setup-002.wav",
+    "pilot/01-setup-003.wav",
+    "batch-07/05-foundations-003.wav",
+    "batch-07/05-foundations-004.wav",
+    "batch-07/05-foundations-006.wav",
+    "batch-07/05-foundations-007.wav",
+    "batch-07/05-foundations-008.wav"
   ],
-  "cuts": {}
+  "cuts": {
+    "01-setup-003": [
+      [
+        0,
+        53280
+      ],
+      [
+        53280,
+        118080
+      ]
+    ],
+    "05-foundations-007": [
+      [
+        0,
+        105360
+      ]
+    ],
+    "05-foundations-008": [
+      [
+        0,
+        46800
+      ]
+    ]
+  }
 }
