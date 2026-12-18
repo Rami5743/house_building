@@ -210,7 +210,7 @@
     "batch-38/13-exterior-010.wav",
     "batch-36/10-blocks-005.wav",
     "batch-41/11-systems-012.wav",
-    "batch-42/11-systems-013.wav"
+    "batch-43/11-systems-013.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -382,7 +382,7 @@
     "11-systems-013": [
       [
         0,
-        50640
+        56400
       ]
     ],
     "14-finish-011": [
