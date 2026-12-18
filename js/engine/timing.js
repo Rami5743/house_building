@@ -12,6 +12,17 @@ export const LEAD = 0.8;         // silence before the first cue of a chapter
 export const TAIL = 0.8;         // and after the last
 export const MAX_LINE = 42;      // characters per caption line, two lines at most
 
+// Extend verified narration captions into existing gaps without moving animation beats.
+const CAPTION_TAIL_MS = {
+  "groundslab.compact": 130,
+  "rise.again": 160,
+  "rise.follow": 220,
+  "blocks.all": 160,
+  "exterior.heat2": 160,
+  "systems.ac": 246,
+  "exterior.apart": 100,
+};
+
 const WORD = /[\u05D0-\u05EA]+(?:["״׳'][\u05D0-\u05EA]+)?|\d+(?:[.,]\d+)?|[A-Za-z]+/g;
 
 /** Caption text without the *emphasis* marks. */
@@ -82,7 +93,15 @@ export function layout(chapters) {
       end = up(end);
       if (T[id]) throw new Error(`chapter ${ch.id}: beat "${id}" defined twice`);
       T[id] = { t0: start, t1: start + d, end, d: end - start };
-      if (text) cues.push({ t0: start, t1: start + d, text, chapter: index, id: `${ch.id}.${id}` });
+      if (text) {
+        const cueId = `${ch.id}.${id}`;
+        const extraMs = CAPTION_TAIL_MS[cueId] ?? 0;
+        const captionEnd = start + d + extraMs / 1000;
+        if (!Number.isInteger(extraMs) || extraMs < 0 || extraMs >= 250 || captionEnd > end + 1e-9) {
+          throw new Error(`Invalid narration caption extension for ${cueId}`);
+        }
+        cues.push({ t0: start, t1: captionEnd, text, chapter: index, id: cueId });
+      }
       t = end;
     });
     t += TAIL;

@@ -24,20 +24,15 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `05-foundations-013` | Verify “פועל” and the stress of the device name “מַרְטֵט”; retake if unclear. |
 | `05-foundations-014`, `05-foundations-015` | Keep 014. Verify or retake “זו האשפרה” in 015; independent transcription heard “ההשפרה”. They share a cue. |
 | `05-foundations-018` | Retake naturally a little brisker: 6.52 s without safe trailing trim for a 6.20 s cue. |
-| `06-groundslab-003` | Retake at a naturally brisker pace: the spoken tail runs to about 6.406 s in a 6.40 s cue. |
 | `06-groundslab-005`, `06-groundslab-006` | Verify the pronunciation of “מְרַתְּכִים” and “הַאֲרָקַת”; same cue, keep both out until verified. |
 | `06-groundslab-010` | Verify “יְרִיעַת ניילון”; the independent transcript returned “יריית”. Retake if the distinction is not clear. |
 | `07-frame-012` | Verify “העגורן” (עֲגוּרָן), not “העגורון”; retake the whole sentence if the first word is wrong. |
 | `08-slab-005` | Retake exact “העגורן מרים את הברזל.” Independent transcription returned “העגורון”. Keep the intentional 8.9 s visual hold; verify the quiet split in 006 before integrating its two cues with 005/007. |
-| `09-rise-001` | Retake for 5.20 s. Current take runs 5.36 s and no safe edge trim covers the overrun. |
-| `09-rise-003` | Retake for 2.60 s. Speech runs past the window, even without the trailing silence. |
 | `09-rise-004` | Verify or retake the pronunciation of לִבְנֵי בטון; independent transcription returned לבנה. |
 | `10-blocks-005` | Retake for the 4.60 s cue; 5.21 s take has no safe edge trim that covers the excess. |
 | `10-blocks-006`, `10-blocks-007` | Keep 006. Verify or retake 007 with “כך הבלוקים”, not “ככה בלוקים”. Keep the shared cue out until both pass. |
-| `10-blocks-009`, `10-blocks-010` | Keep 009. Retake 010 so the pair plus a short pause fits the 4.20 s shared cue; there is not enough confirmed edge silence. |
 | `11-systems-001`, `11-systems-002` | Keep 001. Retake 002 with the exact full text, naturally around 5.2 s so both sentences and pause fit 6.70 s. |
 | `11-systems-007` | Retake with clearly separated בְּתוֹךְ הַדִּירָה, not חדירה, in its 6.30 s window. |
-| `11-systems-010` | Retake for 4.20 s; current speech/tail does not support a safe cut. |
 | `11-systems-011` | Verify or retake the phrase נוֹסֵעַ הַתָּא, not נושא ההתא. |
 | `11-systems-012`, `11-systems-013` | Keep 013. Retake 012 with כְּשֶׁהַתָּא עוֹלֶה distinct from כשאתה עולה; aim at 2.5 s so the pair fits 5.20 s. |
 | `11-systems-014` | Verify or retake the plural construct מוֹנֵי הַמַּיִם, not singular מונה. |
@@ -45,9 +40,7 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `12-interior-006` | Verify or retake with clean כְּשֶׁהַטִּיט and אֶת הָאֲטָבִים; the independent pass misheard both. |
 | `12-interior-010` | Verify or retake כָּאן אֲטָבִים; independent transcription heard כאן התווים. |
 | `12-interior-013` | Verify or retake חֲדַר הַמַּדְרֵגוֹת; independent transcription joined the words in a way that changed the phrase. |
-| `13-exterior-009` | Retake for 4.00 s. Signal exceeds the cue before the safe edge; target 3.7–3.8 s at natural pace. |
 | `13-exterior-010` | Retake the whole sentence, especially בְּטִיחַ חוּץ. First caption fragment fits 4.20 s, second 5.80 s; leave a clean pause at the colon after בשלוש שכבות. |
-| `13-exterior-015`, `13-exterior-016` | Keep 015. Retake 016 with a clean boundary after המגרש: first fragment at most 2.35 s with the shared cue, second at most 4.40 s. The present tail cannot safely be cut to fit. |
 | `14-finish-005` | Retake for 5.00 s; current take exceeds by 0.57 s. |
 | `14-finish-006` | Verify or retake מְטַאְטְאִים; independent transcription missed the word. |
 | `14-finish-007` | Verify or retake חֲדַר אַשְׁפָּה, not השפעה. |
