@@ -70,7 +70,18 @@
     "batch-11/07-frame-006.wav",
     "batch-11/07-frame-007.wav",
     "batch-11/07-frame-008.wav",
-    "batch-11/07-frame-009.wav"
+    "batch-11/07-frame-009.wav",
+    "batch-12/07-frame-010.wav",
+    "batch-12/07-frame-011.wav",
+    "batch-12/07-frame-013.wav",
+    "batch-12/07-frame-014.wav",
+    "batch-12/07-frame-015.wav",
+    "batch-12/07-frame-016.wav",
+    "batch-12/07-frame-017.wav",
+    "batch-12/07-frame-018.wav",
+    "batch-12/07-frame-019.wav",
+    "batch-13/07-frame-020.wav",
+    "batch-13/07-frame-021.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -105,6 +116,16 @@
       [
         0,
         91200
+      ]
+    ],
+    "07-frame-011": [
+      [
+        0,
+        81600
+      ],
+      [
+        81600,
+        146160
       ]
     ]
   }
