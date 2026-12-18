@@ -61,7 +61,16 @@
     "batch-10/06-groundslab-012.wav",
     "batch-10/06-groundslab-013.wav",
     "batch-10/06-groundslab-014.wav",
-    "batch-10/06-groundslab-015.wav"
+    "batch-10/06-groundslab-015.wav",
+    "batch-11/07-frame-001.wav",
+    "batch-11/07-frame-002.wav",
+    "batch-11/07-frame-003.wav",
+    "batch-11/07-frame-004.wav",
+    "batch-11/07-frame-005.wav",
+    "batch-11/07-frame-006.wav",
+    "batch-11/07-frame-007.wav",
+    "batch-11/07-frame-008.wav",
+    "batch-11/07-frame-009.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -90,6 +99,12 @@
       [
         0,
         114720
+      ]
+    ],
+    "07-frame-009": [
+      [
+        0,
+        91200
       ]
     ]
   }
