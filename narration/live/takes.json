@@ -187,7 +187,15 @@
     "batch-30/11-systems-002.wav",
     "batch-30/12-interior-013.wav",
     "batch-31/14-finish-007.wav",
-    "batch-31/14-finish-012.wav"
+    "batch-31/14-finish-012.wav",
+    "batch-29/08-slab-005.wav",
+    "batch-32/08-slab-006.wav",
+    "batch-14/08-slab-007.wav",
+    "batch-32/11-systems-007.wav",
+    "batch-33/12-interior-004.wav",
+    "batch-21/12-interior-005.wav",
+    "batch-33/12-interior-006.wav",
+    "batch-33/14-finish-005.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -322,6 +330,22 @@
       [
         132836,
         225600
+      ]
+    ],
+    "08-slab-006": [
+      [
+        0,
+        65264
+      ],
+      [
+        65264,
+        127440
+      ]
+    ],
+    "14-finish-005": [
+      [
+        0,
+        125943
       ]
     ]
   }
