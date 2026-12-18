@@ -9,7 +9,11 @@ import { B, BALCONIES, ROOF, floorY } from './spec.js';
 
 export const SCAF = { gap: 0.35, width: 1.0, lift: 2.0 };
 
-/** Returns { g, levels: [{ steel, planks, y }], open(A, k, t0, t1) }. */
+/**
+ * Returns { g, levels: [{ steel, planks, y }], open(A, k, t0, t1) }.
+ * `planks` of level j is the walkway at its foot, on top of level j - 1: it is laid when
+ * level j - 1 goes up, so that the top of the standing scaffold always has a deck.
+ */
 export function scaffold(M) {
   const g = new THREE.Group();
   g.name = 'scaffold';

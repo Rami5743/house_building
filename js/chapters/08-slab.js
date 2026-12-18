@@ -3,7 +3,7 @@
 // conduits between them, the pour by pump, and curing.
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, mesh, cyl } from '../world/geo.js';
+import { BoxBatch, mesh, cyl, tube } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { B } from '../world/spec.js';
 import { CLEAR, slabDeck, slabEdges, slabMesh, slabConcrete, stairConcrete, stairForms, stairRebar } from '../world/structure.js';
@@ -331,7 +331,8 @@ export default {
     A.stagger(runs.length, tPi + 0.4, T.pipes.t1, (i, a) => A.show(runs[i], a), 0.3);
     const sleeveSpots = [[-4.7, -3.6], [-4.7, -5.2], [-6.2, -5.9], [4.7, -3.6], [4.7, -5.2], [6.2, -5.9], [-4.5, 2.6], [4.5, 2.6]];
     const sleeves = sleeveSpots.map(([x, z]) => {
-      const s = cyl(0.06, 0.28, M.white, { seg: 12, pos: [x, YD + 0.14, z] });
+      // a hollow tube that stands a little above the top of the slab
+      const s = tube(0.08, 0.064, B.slab + 0.1, M.white, { plug: [0.02], pos: [x, YD + (B.slab + 0.1) / 2, z] });
       s.visible = false;
       g.add(s);
       return s;
@@ -496,8 +497,9 @@ export default {
     cam.to(tSh + 3.4, T.mesh.end - 0.3, { az: 10, el: 34, d: 40, at: [0, 3.2, 0] });
     cam.to(tPi, tPi + 2.2, { az: -20, el: 40, d: 22, at: [-4.6, 3.1, -2.6] });
     cam.to(tPi + 2.4, T.pipes.end - 0.2, { az: -14, el: 40, d: 20, at: [-4.6, 3.1, -2.6] }, 'lin');
-    cam.to(tSl, tSl + 1.8, { az: -8, el: 34, d: 11, at: [-4.9, 3.2, -4.2] });
-    cam.to(tSl + 2.0, T.sleeves.end - 0.3, { az: -2, el: 34, d: 10.5, at: [-4.9, 3.2, -4.2] }, 'lin');
+    // close enough to look into the sleeves
+    cam.to(tSl, tSl + 1.8, { az: -8, el: 42, d: 6.4, at: [-5.2, YD + 0.1, -4.5] });
+    cam.to(tSl + 2.0, T.sleeves.end - 0.3, { az: -2, el: 44, d: 5.8, at: [-5.2, YD + 0.1, -4.5] }, 'lin');
     cam.to(tT, tT + 2.4, { az: 4, el: 32, d: 42, at: [0, 3.4, 0] });
     cam.to(tT + 2.6, T.top.end - 0.3, { az: 14, el: 30, d: 46, at: [2, 3.4, 0] }, 'lin');
     cam.to(tP, tP + 2.4, { az: 24, el: 26, d: 60, at: [5, 5, 0] });

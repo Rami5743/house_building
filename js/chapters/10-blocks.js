@@ -158,7 +158,9 @@ export default {
     A.stagger(sc.levels.length - J0, T.scaf2.t0 + 1.5, T.scaf2.end - 0.8, (j, a, b) => {
       const L = sc.levels[J0 + j];
       A.grow(L.steel, a, a + (b - a) * 0.7);
-      A.drop(L.planks, a + (b - a) * 0.5, b, 0.5);
+      // (the walkway at the foot of level J0 lies there since chapter 9: the men stand on it)
+      const deck = sc.levels[J0 + j + 1];
+      if (deck) A.drop(deck.planks, a + (b - a) * 0.5, b, 0.5);
     }, 0.45);
     label('משטח הליכה', V(-6.2, 4.1, 9.65), T.scaf2.t0 + 1.0, T.scaf2.end - 0.4);
     label('מעקה', V(-3.6, 5.05, 10.15), T.scaf2.t0 + 2.2, T.scaf2.end - 0.4);

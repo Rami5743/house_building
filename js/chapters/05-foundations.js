@@ -3,7 +3,7 @@
 // waterproofing. The result is a grid of concrete that ties the piles together.
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, stretchBox, cyl, mesh, rng, merged } from '../world/geo.js';
+import { BoxBatch, stretchBox, cyl, mesh, rng, merged, tube } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { PIT, PILES, PILE, FOUND, GROUND_BEAMS, COLUMNS, MAMAD, CORE, SEWER } from '../world/spec.js';
 import { foundationPlan } from '../world/foundation.js';
@@ -558,8 +558,9 @@ export default {
     const sleeves = new THREE.Group();
     for (const sx of [-1, 1]) {
       for (const [x, z, axis] of SEWER.sleeves) {
-        sleeves.add(cyl(0.11, FOUND.beam + 0.06, M.grey, { seg: 14, axis, pos: [sx * x, SEWER.y, z] }));
-        sleeves.add(cyl(0.09, FOUND.beam + 0.07, M.black, { seg: 14, axis, pos: [sx * x, SEWER.y, z], cast: false }));
+        // hollow: it sticks out of the beam on both sides, and the bore is closed where the beam's concrete is drawn
+        const d = FOUND.beam / 2 + 0.012;
+        sleeves.add(tube(0.115, 0.093, FOUND.beam + 0.2, M.grey, { axis, plug: [-d, d], pos: [sx * x, SEWER.y, z] }));
       }
     }
     g.add(sleeves);

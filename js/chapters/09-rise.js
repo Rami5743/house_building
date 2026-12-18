@@ -153,7 +153,10 @@ export default {
         const a = t0 + ((t1 - t0) * i) / todo.length;
         const b = t0 + ((t1 - t0) * (i + 1)) / todo.length;
         A.grow(L.steel, a, a + (b - a) * 0.7);
-        A.drop(L.planks, a + (b - a) * 0.5, b, 0.5);
+        // the walkway on top of these frames (it is drawn with the level above): the top of
+        // the scaffold always has planks to stand on
+        const deck = sc.levels[sc.levels.indexOf(L) + 1];
+        if (deck) A.drop(deck.planks, a + (b - a) * 0.5, b, 0.5);
       });
     };
 

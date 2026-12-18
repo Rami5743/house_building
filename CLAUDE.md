@@ -15,6 +15,10 @@ The owner's instructions for this project:
 - Nothing appears from nowhere. A material is seen arriving (a truck), then lifted by the
   crane or carried by workers, and the start of the work is shown from close by with the
   workers doing it. After that the film may run fast. The film may get longer for this.
+- The captions are spoken: the film has a narration track. Do not edit the text of a caption
+  without an explicit instruction from the owner. A change that moves captions in time (a
+  `hold`, a new or removed beat, a longer scene) is allowed only when needed, and then the audio
+  moves with it (see "The narration" below). Prefer changes that keep every beat's length.
 - Skills come from the `Rami5743/AI_TOOLS` repository (load it as its own
   `CLAUDE.md` says). The Hebrew rules there apply to every Hebrew text here.
 
@@ -36,8 +40,9 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
   take coordinates from here, never from literals of their own.
 - `js/world/geo.js` — geometry helpers with UVs in metres: `BoxBatch` (many
   boxes, one draw call), `stretchBox` (a box that grows without stretching its
-  texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`, `sweep` (a curved plate) and
-  `pushedHeap` (the soil ahead of a blade, which slumps when the blade leaves).
+  texture), `prism`, `flat`, `rbox`, `cyl`, `merged`, `mound`, `sweep` (a curved plate),
+  `pushedHeap` (the soil ahead of a blade, which slumps when the blade leaves) and `tube` (a hollow
+  pipe with a dark bore: sleeves and loose pipe lengths are drawn hollow).
 - `js/world/mats.js` — all materials and their canvas-drawn textures.
 - `js/world/env.js` — sky, sun, street, neighbours, trees (static).
 - `js/world/site.js` — the lot: vegetation strips, the pit and the lanes of soil that fill it.
@@ -68,6 +73,25 @@ frame to frame, so any moment can be drawn directly (seeking, capture).
 
 Coordinates: metres, x along the street, +z towards the street (the front),
 y up. The camera's azimuth 0 looks from the front, positive towards +x.
+
+## The narration
+
+`narration/live/he-narration.m4a` is the spoken captions, one track as long as the film. The page
+plays the picture on the audio's clock (`js/engine/narration-clock.mjs`), and plays silently if the
+track's length differs from the film's by more than 0.1 s. `narration/plan.json` gives every
+sentence its captions and their times, `narration/live/takes.json` names the recorded take of each
+sentence (under `narration/raw-takes/`) and where a take is cut between two captions. The takes
+were recorded for the exact text of the captions (`narration/README.md`, `production-workflow.md`).
+
+- Caption text stays as it is unless the owner says otherwise. A new text needs a new recording.
+- When a change moves a cue (check with `node tools/cues.mjs --list` before and after), move the
+  audio in the same commit: `node tools/narration-plan.mjs` (the new times), put the takes of
+  `takes.json` in one folder under their sentence names, `python3 tools/assemble-narration.py
+  --takes DIR --cuts CUTS.json --out narration.wav`, encode it as the live `.m4a` (AAC, mono,
+  24 kHz), and set `?v=` of the `<audio>` in `index.html` to the first 12 digits of
+  `git hash-object` of the new file. Then listen at a few moved places on the page.
+- `CAPTION_TAIL_MS` in `timing.js` lets a caption stay up to 250 ms longer for a take that runs
+  over. It does not move beats.
 
 ## Rules learned here
 
@@ -131,6 +155,8 @@ y up. The camera's azimuth 0 looks from the front, positive towards +x.
 - The block walls and the scaffold are created in chapter 9 (`world.blocks`, `world.scaffold`) and
   follow the frame up. `world.blocks.cut(k, t0, t1, h)` lowers the partitions of a storey for a
   view of its floor. The solar heaters are placed in chapter 13, after the roof is sealed.
+- The walkway at the foot of scaffold level j is `levels[j].planks`. It is laid when level j - 1
+  goes up, so the top of the standing scaffold always has planks: whoever works there stands on them.
 - `A.stretch(box, t0, t1, to, ease)` has no "from": build the box in its starting extent.
 - The site gate slides: its two leaves run along the outside of the fence (`world.gate.open(t)`,
   `close(t)`). Loads that a truck sets down in the yard go north of the office (z < 0.5), not

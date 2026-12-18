@@ -486,3 +486,37 @@ export function pushedHeap(len, h, width, mat, seed = 1, { back = () => 0, shift
   m.morphTargetInfluences[0] = 0;
   return m;
 }
+
+let _bore;
+/** The dark inside of a tube (shared). */
+const bore = () => (_bore ??= new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 1, side: THREE.DoubleSide }));
+
+/**
+ * A hollow tube along `axis`, centred on the origin: outer wall and the two rims in `mat`, the
+ * bore dark. `plug` lists distances from the centre along the axis where the bore is closed
+ * by a dark disc (where the tube runs through something solid, so one does not look into it).
+ */
+export function tube(ro, ri, len, mat, { seg = 18, axis = 'y', plug = [], pos, cast = true, ...opts } = {}) {
+  const g = new THREE.Group();
+  const turn = (geo) => {
+    if (axis === 'x') geo.rotateZ(Math.PI / 2);
+    if (axis === 'z') geo.rotateX(Math.PI / 2);
+    return geo;
+  };
+  g.add(mesh(turn(new THREE.CylinderGeometry(ro, ro, len, seg, 1, true)), mat, { cast, ...opts }));
+  for (const s of [-1, 1]) {
+    const ring = new THREE.RingGeometry(ri, ro, seg);
+    ring.rotateX(-s * Math.PI / 2);
+    ring.translate(0, (s * len) / 2, 0);
+    g.add(mesh(turn(ring), mat, { cast: false, ...opts }));
+  }
+  g.add(mesh(turn(new THREE.CylinderGeometry(ri, ri, len, seg, 1, true)), bore(), { cast: false }));
+  for (const d of plug) {
+    const disc = new THREE.CircleGeometry(ri, seg);
+    disc.rotateX(Math.PI / 2);
+    disc.translate(0, d, 0);
+    g.add(mesh(turn(disc), bore(), { cast: false }));
+  }
+  if (pos) g.position.set(pos[0], pos[1], pos[2]);
+  return g;
+}

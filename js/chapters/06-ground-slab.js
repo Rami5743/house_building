@@ -3,7 +3,7 @@
 // meshes go in, and the slab is poured and trowelled.
 
 import * as THREE from '../vendor/three.module.js';
-import { BoxBatch, stretchBox, cyl, mesh, mound } from '../world/geo.js';
+import { BoxBatch, stretchBox, cyl, mesh, mound, tube } from '../world/geo.js';
 import { own } from '../world/mats.js';
 import { PIT, B, SLAB_HOLES, SEWER, STREET } from '../world/spec.js';
 import { pitState } from '../world/site.js';
@@ -300,7 +300,7 @@ export default {
     {
       const [XA, XB] = [-7.0, -SEWER.x];
       const LEN = XB - XA;
-      const piece = cyl(0.085, LEN, pvc, { seg: 12, axis: 'x' });
+      const piece = tube(0.085, 0.072, LEN, pvc, { seg: 14, axis: 'x' });
       g.add(piece);
       pipes.push(piece);
       A.show(piece, tPi - 0.3);
@@ -329,7 +329,7 @@ export default {
       });
       // more lengths wait on the fill
       const stack = new THREE.Group();
-      for (let k = 0; k < 3; k++) stack.add(cyl(0.085, 3.2, pvc, { seg: 12, axis: 'x', pos: [-7.8 + k * 0.05, FILL + 0.09, SH - 0.9 - k * 0.19] }));
+      for (let k = 0; k < 3; k++) stack.add(tube(0.085, 0.072, 3.2, pvc, { seg: 14, axis: 'x', pos: [-7.8 + k * 0.05, FILL + 0.09, SH - 0.9 - k * 0.19] }));
       g.add(stack);
       A.span(stack, tPi - 0.3, tPw + 2.4);
       label('שרוול: חור שהושאר בקורה', new THREE.Vector3(-5, PY + 0.2, SH), tPi + 0.5, tPw - 0.2);
