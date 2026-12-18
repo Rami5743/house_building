@@ -41,3 +41,5 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `11-systems-011` | Verify or retake the phrase נוֹסֵעַ הַתָּא, not נושא ההתא. |
 | `11-systems-012`, `11-systems-013` | Keep 013. Retake 012 with כְּשֶׁהַתָּא עוֹלֶה distinct from כשאתה עולה; aim at 2.5 s so the pair fits 5.20 s. |
 | `11-systems-014` | Verify or retake the plural construct מוֹנֵי הַמַּיִם, not singular מונה. |
+| `12-interior-004`, `12-interior-005` | Keep 005. Verify or retake 004 with a clear separation in שָׂמִים אֲטָבִים, not מטבים. Both share a cue. |
+| `12-interior-006` | Verify or retake with clean כְּשֶׁהַטִּיט and אֶת הָאֲטָבִים; the independent pass misheard both. |
