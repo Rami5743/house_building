@@ -29,3 +29,6 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `06-groundslab-010` | Verify “יְרִיעַת ניילון”; the independent transcript returned “יריית”. Retake if the distinction is not clear. |
 | `07-frame-012` | Verify “העגורן” (עֲגוּרָן), not “העגורון”; retake the whole sentence if the first word is wrong. |
 | `08-slab-005` | Retake exact “העגורן מרים את הברזל.” Independent transcription returned “העגורון”. Keep the intentional 8.9 s visual hold; verify the quiet split in 006 before integrating its two cues with 005/007. |
+| `09-rise-001` | Retake for 5.20 s. Current take runs 5.36 s and no safe edge trim covers the overrun. |
+| `09-rise-003` | Retake for 2.60 s. Speech runs past the window, even without the trailing silence. |
+| `09-rise-004` | Verify or retake the pronunciation of לִבְנֵי בטון; independent transcription returned לבנה. |
