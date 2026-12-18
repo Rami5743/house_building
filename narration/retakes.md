@@ -10,7 +10,7 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `02-stripping-005` | Verify or retake “פס אחרי פס”; the check returned “פס אחר פס”. |
 | `02-stripping-006` | Recheck the opening terminology “יָעֶה אוֹפַנִּי” and verify the split after “גדולה” before including both caption fragments. |
 | `02-stripping-009` | Verify or retake “יַחְפְּרוּ”; the independent transcription returned a different verb. |
-| `03-excavation-007` | Retake for the 4.80 s window. The 4.96 s take has no usable trailing silence; aim for natural speech around 4.5–4.7 s. |
+| `03-excavation-007` | Retake for pronunciation and the 4.80 s window. Read “הַבּוֹר כָּאן” with holam (/o/) in “בּוֹר”, not shuruk (/u/). Keep the two words clear with a natural, short transition; no conspicuous pause. The 4.96 s take has no usable trailing silence; aim for natural speech around 4.5–4.7 s. |
 | `03-excavation-010`, `03-excavation-011` | Keep 010. Retake 011 around 3.7–3.8 s; both takes plus their gap must fit the shared 5.90 s cue. |
 | `04-piles-002` | Verify the initial vowel of “כְּלוֹנְסָאוֹת”, or retake, and verify the split after “האדמה” against the waveform and the two caption fragments. |
 | `04-piles-007` | Verify or retake “אל הקידוח”; the transcript may be joining or changing the opening words. |
