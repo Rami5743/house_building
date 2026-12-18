@@ -35,7 +35,15 @@
     "batch-05/04-piles-008.wav",
     "batch-05/04-piles-009.wav",
     "batch-06/04-piles-012.wav",
-    "batch-06/04-piles-017.wav"
+    "batch-06/04-piles-017.wav",
+    "batch-03/03-excavation-001.wav",
+    "batch-03/03-excavation-002.wav",
+    "batch-03/03-excavation-003.wav",
+    "batch-03/03-excavation-004.wav",
+    "batch-03/03-excavation-005.wav",
+    "batch-03/03-excavation-006.wav",
+    "batch-03/03-excavation-008.wav",
+    "batch-03/03-excavation-009.wav"
   ],
   "cuts": {
     "01-setup-003": [
