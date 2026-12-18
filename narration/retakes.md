@@ -20,3 +20,9 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `05-foundations-001`, `05-foundations-002` | Verify the initial vowel of “כְּלוֹנְסָאוֹת” in 001, or retake. Keep 002; these share a cue. |
 | `05-foundations-005` | Retake with a clear boundary in “כל כלונס” and the sound of “מסתתים” preserved. |
 | `05-foundations-009` | Verify “טַפְסָנוּת” without an extra consonant or altered stress. The transcriptions alone are inconclusive on pronunciation. |
+| `05-foundations-010` | Verify the initial vowel in “כְּלוֹנְסָאוֹת”; transcription dropped it. |
+| `05-foundations-013` | Verify “פועל” and the stress of the device name “מַרְטֵט”; retake if unclear. |
+| `05-foundations-014`, `05-foundations-015` | Keep 014. Verify or retake “זו האשפרה” in 015; independent transcription heard “ההשפרה”. They share a cue. |
+| `05-foundations-018` | Retake naturally a little brisker: 6.52 s without safe trailing trim for a 6.20 s cue. |
+| `06-groundslab-003` | Retake at a naturally brisker pace: the spoken tail runs to about 6.406 s in a 6.40 s cue. |
+| `06-groundslab-005`, `06-groundslab-006` | Verify the pronunciation of “מְרַתְּכִים” and “הַאֲרָקַת”; same cue, keep both out until verified. |
