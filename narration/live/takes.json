@@ -46,7 +46,11 @@
     "batch-03/03-excavation-009.wav",
     "batch-02/02-stripping-004.wav",
     "batch-02/02-stripping-007.wav",
-    "batch-02/02-stripping-008.wav"
+    "batch-02/02-stripping-008.wav",
+    "batch-08/05-foundations-011.wav",
+    "batch-08/05-foundations-012.wav",
+    "batch-08/05-foundations-016.wav",
+    "batch-08/05-foundations-017.wav"
   ],
   "cuts": {
     "01-setup-003": [
