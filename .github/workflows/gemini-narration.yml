@@ -1,0 +1,75 @@
+name: Generate Hebrew narration
+
+on:
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: 'Sentence ID or prefix from narration/plan.json (maximum 12 matches)'
+        required: true
+        default: '00-intro-002'
+        type: string
+      synthesize:
+        description: 'Call Gemini; off only validates the selection'
+        required: true
+        default: false
+        type: boolean
+      upload_drafts:
+        description: 'Allow repository readers to download the draft WAVs from this run'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: house-narration
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate sentence selection
+        env:
+          SELECTION: ${{ inputs.selection }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          selection = os.environ["SELECTION"]
+          if not re.fullmatch(r"[0-9][a-z0-9-]{1,59}", selection):
+              raise SystemExit("Enter a sentence ID or prefix from narration/plan.json.")
+          plan = json.loads(Path("narration/plan.json").read_text())
+          ids = [s["id"] for c in plan["chapters"] for s in c["sentences"] if s["id"].startswith(selection)]
+          if not 1 <= len(ids) <= 12:
+              raise SystemExit("Select between 1 and 12 sentences to limit each run.")
+          print("Selected:", ", ".join(ids))
+          PY
+          python3 tools/gemini-narrate.py --dry-run --only "$SELECTION"
+      - name: Record selected sentences
+        if: inputs.synthesize
+        env:
+          SELECTION: ${{ inputs.selection }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Configure the repository Actions secret GEMINI_API_KEY before submitting a synthesis run."
+            exit 1
+          fi
+          python3 tools/gemini-narrate.py --only "$SELECTION" --out "$RUNNER_TEMP/narration-takes"
+      - name: Save draft recordings for review
+        if: ${{ inputs.synthesize && inputs.upload_drafts && !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: narration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/narration-takes/*.wav
+          if-no-files-found: ignore
+          retention-days: 7
