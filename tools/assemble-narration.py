@@ -19,12 +19,29 @@ def read_wav(path):
     return samples
 
 
-def assemble(plan, takes, cuts):
+def assemble(plan, takes, cuts, partial=False):
     output = bytearray(plan["durationMs"] * 24 * 2)
     cursor_by_cue = {}
     last = 0
+    if partial:
+        sentences = [s for chapter in plan["chapters"] for s in chapter["sentences"]]
+        missing = {p["cue"] for s in sentences if not (takes / s["file"]).is_file() for p in s["parts"]}
+        # A sentence spanning a blocked cue also blocks its other cues. Do
+        # not play a fragment or advance past an absent earlier sentence.
+        while True:
+            expanded = missing | {
+                p["cue"] for s in sentences
+                if any(q["cue"] in missing for q in s["parts"]) for p in s["parts"]
+            }
+            if missing == expanded:
+                break
+            missing = expanded
+        if not any(all(p["cue"] not in missing for p in s["parts"]) for s in sentences):
+            raise ValueError("No complete verified cues to assemble")
     for chapter in plan["chapters"]:
         for s in chapter["sentences"]:
+            if partial and any(p["cue"] in missing for p in s["parts"]):
+                continue
             audio = read_wav(takes / s["file"])
             parts = s["parts"]
             # Boundaries come from listening or alignment, never from a word-count guess.
@@ -51,12 +68,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--takes", type=Path, default=ROOT / "narration" / "takes")
     p.add_argument("--cuts", type=Path, help="JSON: sentence IDs to [start, end) sample ranges")
+    p.add_argument("--partial", action="store_true", help="Leave incomplete cues silent; takes must contain only verified recordings")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     plan = json.loads((ROOT / "narration" / "plan.json").read_text(encoding="utf-8"))
     cuts = json.loads(args.cuts.read_text(encoding="utf-8")) if args.cuts else {}
     try:
-        audio = assemble(plan, args.takes, cuts)
+        audio = assemble(plan, args.takes, cuts, args.partial)
     except (OSError, ValueError, wave.Error) as e:
         p.exit(1, f"{e}\n")
     with wave.open(str(args.out), "wb") as f:

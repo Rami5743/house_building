@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.module.js';
 import { Film } from './film.js';
 import { MAX_LINE } from './engine/timing.js';
+import { narrationClock } from './engine/narration-clock.mjs';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
@@ -80,6 +81,8 @@ const state = {
   dirty: true,
   last: 0,
 };
+
+const narration = SHOT ? null : narrationClock($('#narration'), film.total);
 
 // captions
 const capEl = $('#cap span');
@@ -179,7 +182,8 @@ function frame(now) {
   const dt = Math.min(0.1, (now - state.last) / 1000);
   state.last = now;
   if (state.playing) {
-    state.t += dt * state.speed;
+    const mediaTime = narration?.time();
+    state.t = mediaTime ?? (state.t + dt * state.speed);
     if (state.t >= film.total) {
       state.t = film.total;
       setPlaying(false);
@@ -214,6 +218,8 @@ function updateBar() {
 
 function setPlaying(on) {
   if (on && (state.t >= film.total - 0.05 || (app.classList.contains('idle') && !params.has('t')))) state.t = 0;
+  if (on) narration?.play(state.t, state.speed);
+  else narration?.pause();
   state.playing = on;
   app.classList.toggle('playing', on);
   app.classList.remove('idle');
@@ -222,6 +228,7 @@ function setPlaying(on) {
 
 function seekTo(t) {
   state.t = Math.max(0, Math.min(film.total, t));
+  narration?.seek(state.t);
   state.dirty = true;
 }
 
@@ -301,6 +308,7 @@ function buildUI() {
   const speeds = [1, 1.5, 2, 0.5];
   $('#speed').addEventListener('click', (e) => {
     state.speed = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+    narration?.rate(state.speed);
     e.currentTarget.textContent = `${state.speed}×`;
   });
   $('#cc').addEventListener('click', (e) => {
