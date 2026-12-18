@@ -27,3 +27,4 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `06-groundslab-003` | Retake at a naturally brisker pace: the spoken tail runs to about 6.406 s in a 6.40 s cue. |
 | `06-groundslab-005`, `06-groundslab-006` | Verify the pronunciation of “מְרַתְּכִים” and “הַאֲרָקַת”; same cue, keep both out until verified. |
 | `06-groundslab-010` | Verify “יְרִיעַת ניילון”; the independent transcript returned “יריית”. Retake if the distinction is not clear. |
+| `07-frame-012` | Verify “העגורן” (עֲגוּרָן), not “העגורון”; retake the whole sentence if the first word is wrong. |
