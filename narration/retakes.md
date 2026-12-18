@@ -46,3 +46,5 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `12-interior-010` | Verify or retake כָּאן אֲטָבִים; independent transcription heard כאן התווים. |
 | `12-interior-013` | Verify or retake חֲדַר הַמַּדְרֵגוֹת; independent transcription joined the words in a way that changed the phrase. |
 | `13-exterior-009` | Retake for 4.00 s. Signal exceeds the cue before the safe edge; target 3.7–3.8 s at natural pace. |
+| `13-exterior-010` | Retake the whole sentence, especially בְּטִיחַ חוּץ. First caption fragment fits 4.20 s, second 5.80 s; leave a clean pause at the colon after בשלוש שכבות. |
+| `13-exterior-015`, `13-exterior-016` | Keep 015. Retake 016 with a clean boundary after המגרש: first fragment at most 2.35 s with the shared cue, second at most 4.40 s. The present tail cannot safely be cut to fit. |
