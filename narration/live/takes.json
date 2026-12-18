@@ -104,7 +104,12 @@
     "batch-17/09-rise-010.wav",
     "batch-17/09-rise-011.wav",
     "batch-17/09-rise-012.wav",
-    "batch-17/09-rise-013.wav"
+    "batch-17/09-rise-013.wav",
+    "batch-18/10-blocks-001.wav",
+    "batch-18/10-blocks-002.wav",
+    "batch-18/10-blocks-003.wav",
+    "batch-18/10-blocks-004.wav",
+    "batch-18/10-blocks-008.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -149,6 +154,16 @@
       [
         81600,
         146160
+      ]
+    ],
+    "10-blocks-002": [
+      [
+        0,
+        95040
+      ],
+      [
+        95040,
+        193440
       ]
     ]
   }

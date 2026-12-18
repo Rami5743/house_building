@@ -32,3 +32,6 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `09-rise-001` | Retake for 5.20 s. Current take runs 5.36 s and no safe edge trim covers the overrun. |
 | `09-rise-003` | Retake for 2.60 s. Speech runs past the window, even without the trailing silence. |
 | `09-rise-004` | Verify or retake the pronunciation of לִבְנֵי בטון; independent transcription returned לבנה. |
+| `10-blocks-005` | Retake for the 4.60 s cue; 5.21 s take has no safe edge trim that covers the excess. |
+| `10-blocks-006`, `10-blocks-007` | Keep 006. Verify or retake 007 with “כך הבלוקים”, not “ככה בלוקים”. Keep the shared cue out until both pass. |
+| `10-blocks-009`, `10-blocks-010` | Keep 009. Retake 010 so the pair plus a short pause fits the 4.20 s shared cue; there is not enough confirmed edge silence. |
