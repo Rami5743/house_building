@@ -43,7 +43,10 @@
     "batch-03/03-excavation-005.wav",
     "batch-03/03-excavation-006.wav",
     "batch-03/03-excavation-008.wav",
-    "batch-03/03-excavation-009.wav"
+    "batch-03/03-excavation-009.wav",
+    "batch-02/02-stripping-004.wav",
+    "batch-02/02-stripping-007.wav",
+    "batch-02/02-stripping-008.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -66,6 +69,12 @@
       [
         0,
         46800
+      ]
+    ],
+    "02-stripping-008": [
+      [
+        0,
+        114720
       ]
     ]
   }
