@@ -48,3 +48,8 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `13-exterior-009` | Retake for 4.00 s. Signal exceeds the cue before the safe edge; target 3.7–3.8 s at natural pace. |
 | `13-exterior-010` | Retake the whole sentence, especially בְּטִיחַ חוּץ. First caption fragment fits 4.20 s, second 5.80 s; leave a clean pause at the colon after בשלוש שכבות. |
 | `13-exterior-015`, `13-exterior-016` | Keep 015. Retake 016 with a clean boundary after המגרש: first fragment at most 2.35 s with the shared cue, second at most 4.40 s. The present tail cannot safely be cut to fit. |
+| `14-finish-005` | Retake for 5.00 s; current take exceeds by 0.57 s. |
+| `14-finish-006` | Verify or retake מְטַאְטְאִים; independent transcription missed the word. |
+| `14-finish-007` | Verify or retake חֲדַר אַשְׁפָּה, not השפעה. |
+| `14-finish-010` | Keep the original script. Independent transcription rendered פורסים; that and פּוֹרְשִׂים are homophonous, so verify which was said by checking the audio in context before any retake. |
+| `14-finish-012` | Retake for 6.50 s; current pause-heavy take is 6.83 s. Keep each item in the checklist. |

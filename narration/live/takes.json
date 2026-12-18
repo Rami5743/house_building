@@ -138,7 +138,15 @@
     "batch-24/13-exterior-012.wav",
     "batch-24/13-exterior-013.wav",
     "batch-24/13-exterior-014.wav",
-    "batch-24/13-exterior-017.wav"
+    "batch-24/13-exterior-017.wav",
+    "batch-25/14-finish-001.wav",
+    "batch-25/14-finish-002.wav",
+    "batch-25/14-finish-003.wav",
+    "batch-25/14-finish-004.wav",
+    "batch-25/14-finish-008.wav",
+    "batch-25/14-finish-009.wav",
+    "batch-26/14-finish-011.wav",
+    "batch-26/14-finish-013.wav"
   ],
   "cuts": {
     "01-setup-003": [
