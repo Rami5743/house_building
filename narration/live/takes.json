@@ -1,8 +1,11 @@
 {
   "takes": [
     "pilot/00-intro-001.wav",
+    "pilot-v2/00-intro-002.wav",
+    "pilot/00-intro-004.wav",
     "pilot-v2/01-setup-001.wav",
     "batch-01/01-setup-013.wav",
     "batch-02/02-stripping-002.wav"
-  ]
+  ],
+  "cuts": {}
 }
