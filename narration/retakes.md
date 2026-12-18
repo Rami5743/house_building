@@ -1,0 +1,22 @@
+# Narration checks and retakes
+
+These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/takes.json`. Keep the script in `plan.json` unchanged. Retake a whole sentence with the same Charon voice, not an isolated word. Recheck wording, pronunciation and the caption window before replacing a take.
+
+| Sentence | What to check or retake |
+| --- | --- |
+| `00-intro-003` | Retake: the two versions sound ambiguous to independent transcription at “בן חמש”. Give “בֶּן חמש” clearly, without adding a word or a dramatic pause. |
+| `01-setup-008` | Whole take matches. Hold for a verified boundary after “חצץ”; the attempted split did not preserve this phrase in the separate transcription. |
+| `02-stripping-001` | Hold the current take. Verify חִישּׂוּף with שׂ, not שׁ, and retake if unclear. Do not include the unverified take. |
+| `02-stripping-005` | Verify or retake “פס אחרי פס”; the check returned “פס אחר פס”. |
+| `02-stripping-006` | Recheck the opening terminology “יָעֶה אוֹפַנִּי” and verify the split after “גדולה” before including both caption fragments. |
+| `02-stripping-009` | Verify or retake “יַחְפְּרוּ”; the independent transcription returned a different verb. |
+| `03-excavation-007` | Retake for the 4.80 s window. The 4.96 s take has no usable trailing silence; aim for natural speech around 4.5–4.7 s. |
+| `03-excavation-010`, `03-excavation-011` | Keep 010. Retake 011 around 3.7–3.8 s; both takes plus their gap must fit the shared 5.90 s cue. |
+| `04-piles-002` | Verify the initial vowel of “כְּלוֹנְסָאוֹת”, or retake, and verify the split after “האדמה” against the waveform and the two caption fragments. |
+| `04-piles-007` | Verify or retake “אל הקידוח”; the transcript may be joining or changing the opening words. |
+| `04-piles-010`, `04-piles-011` | Keep 010. Verify or retake 011, especially “לא יתקשה” rather than “לא התקשה”. These share a cue. |
+| `04-piles-013`, `04-piles-014` | Verify no extra מ at the start of 013. Retake 014 with “יתחבר”, not “מתחבר”. |
+| `04-piles-015`, `04-piles-016` | Keep 015. Verify “עשרים ושישה” in 016; the two independent transcripts did not agree. These share a cue. |
+| `05-foundations-001`, `05-foundations-002` | Verify the initial vowel of “כְּלוֹנְסָאוֹת” in 001, or retake. Keep 002; these share a cue. |
+| `05-foundations-005` | Retake with a clear boundary in “כל כלונס” and the sound of “מסתתים” preserved. |
+| `05-foundations-009` | Verify “טַפְסָנוּת” without an extra consonant or altered stress. The transcriptions alone are inconclusive on pronunciation. |
