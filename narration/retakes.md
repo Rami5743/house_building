@@ -45,3 +45,4 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `12-interior-006` | Verify or retake with clean כְּשֶׁהַטִּיט and אֶת הָאֲטָבִים; the independent pass misheard both. |
 | `12-interior-010` | Verify or retake כָּאן אֲטָבִים; independent transcription heard כאן התווים. |
 | `12-interior-013` | Verify or retake חֲדַר הַמַּדְרֵגוֹת; independent transcription joined the words in a way that changed the phrase. |
+| `13-exterior-009` | Retake for 4.00 s. Signal exceeds the cue before the safe edge; target 3.7–3.8 s at natural pace. |
