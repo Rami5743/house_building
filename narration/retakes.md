@@ -5,8 +5,6 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | Sentence | What to check or retake |
 | --- | --- |
 | `04-piles-013`, `04-piles-014` | Verify no extra מ at the start of 013. Retake 014 with “יתחבר”, not “מתחבר”. |
-| `05-foundations-013` | Verify “פועל” and the stress of the device name “מַרְטֵט”; retake if unclear. |
-| `05-foundations-014`, `05-foundations-015` | Keep 014. Verify or retake “זו האשפרה” in 015; independent transcription heard “ההשפרה”. They share a cue. |
 | `10-blocks-005` | Retake for the 4.60 s cue; 5.21 s take has no safe edge trim that covers the excess. |
 | `11-systems-012`, `11-systems-013` | Keep 013. Retake 012 with כְּשֶׁהַתָּא עוֹלֶה distinct from כשאתה עולה; aim at 2.5 s so the pair fits 5.20 s. |
 | `11-systems-014` | Verify or retake the plural construct מוֹנֵי הַמַּיִם, not singular מונה. |
