@@ -109,7 +109,14 @@
     "batch-18/10-blocks-002.wav",
     "batch-18/10-blocks-003.wav",
     "batch-18/10-blocks-004.wav",
-    "batch-18/10-blocks-008.wav"
+    "batch-18/10-blocks-008.wav",
+    "batch-19/10-blocks-011.wav",
+    "batch-19/11-systems-003.wav",
+    "batch-19/11-systems-004.wav",
+    "batch-19/11-systems-005.wav",
+    "batch-19/11-systems-006.wav",
+    "batch-19/11-systems-008.wav",
+    "batch-19/11-systems-009.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -164,6 +171,12 @@
       [
         95040,
         193440
+      ]
+    ],
+    "11-systems-005": [
+      [
+        0,
+        72960
       ]
     ]
   }

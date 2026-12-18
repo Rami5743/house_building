@@ -35,3 +35,9 @@ These sentence IDs have takes in `raw-takes/` but are not yet selected in `live/
 | `10-blocks-005` | Retake for the 4.60 s cue; 5.21 s take has no safe edge trim that covers the excess. |
 | `10-blocks-006`, `10-blocks-007` | Keep 006. Verify or retake 007 with “כך הבלוקים”, not “ככה בלוקים”. Keep the shared cue out until both pass. |
 | `10-blocks-009`, `10-blocks-010` | Keep 009. Retake 010 so the pair plus a short pause fits the 4.20 s shared cue; there is not enough confirmed edge silence. |
+| `11-systems-001`, `11-systems-002` | Keep 001. Retake 002 with the exact full text, naturally around 5.2 s so both sentences and pause fit 6.70 s. |
+| `11-systems-007` | Retake with clearly separated בְּתוֹךְ הַדִּירָה, not חדירה, in its 6.30 s window. |
+| `11-systems-010` | Retake for 4.20 s; current speech/tail does not support a safe cut. |
+| `11-systems-011` | Verify or retake the phrase נוֹסֵעַ הַתָּא, not נושא ההתא. |
+| `11-systems-012`, `11-systems-013` | Keep 013. Retake 012 with כְּשֶׁהַתָּא עוֹלֶה distinct from כשאתה עולה; aim at 2.5 s so the pair fits 5.20 s. |
+| `11-systems-014` | Verify or retake the plural construct מוֹנֵי הַמַּיִם, not singular מונה. |
