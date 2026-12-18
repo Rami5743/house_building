@@ -176,7 +176,18 @@
     "batch-29/09-rise-004.wav",
     "batch-18/10-blocks-006.wav",
     "batch-29/10-blocks-007.wav",
-    "batch-26/14-finish-010.wav"
+    "batch-26/14-finish-010.wav",
+    "batch-31/00-intro-003.wav",
+    "batch-31/02-stripping-006.wav",
+    "batch-31/05-foundations-001.wav",
+    "batch-07/05-foundations-002.wav",
+    "batch-29/06-groundslab-005.wav",
+    "batch-31/06-groundslab-006.wav",
+    "batch-19/11-systems-001.wav",
+    "batch-30/11-systems-002.wav",
+    "batch-30/12-interior-013.wav",
+    "batch-31/14-finish-007.wav",
+    "batch-31/14-finish-012.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -301,6 +312,16 @@
       [
         120459,
         229200
+      ]
+    ],
+    "02-stripping-006": [
+      [
+        0,
+        132836
+      ],
+      [
+        132836,
+        225600
       ]
     ]
   }
