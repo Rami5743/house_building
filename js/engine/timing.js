@@ -14,6 +14,7 @@ export const MAX_LINE = 42;      // characters per caption line, two lines at mo
 
 // Extend verified narration captions into existing gaps without moving animation beats.
 const CAPTION_TAIL_MS = {
+  "stripping.start": 247,
   "groundslab.compact": 130,
   "rise.again": 160,
   "rise.follow": 220,

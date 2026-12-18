@@ -155,7 +155,15 @@
     "batch-23/13-exterior-009.wav",
     "batch-20/11-systems-010.wav",
     "batch-24/13-exterior-015.wav",
-    "batch-24/13-exterior-016.wav"
+    "batch-24/13-exterior-016.wav",
+    "batch-27/01-setup-008.wav",
+    "batch-27/02-stripping-001.wav",
+    "batch-27/02-stripping-009.wav",
+    "batch-27/03-excavation-007.wav",
+    "batch-04/03-excavation-010.wav",
+    "batch-27/03-excavation-011.wav",
+    "batch-27/04-piles-002.wav",
+    "batch-27/04-piles-007.wav"
   ],
   "cuts": {
     "01-setup-003": [
@@ -254,6 +262,32 @@
       [
         49440,
         157440
+      ]
+    ],
+    "01-setup-008": [
+      [
+        0,
+        76532
+      ],
+      [
+        76532,
+        154800
+      ]
+    ],
+    "02-stripping-001": [
+      [
+        0,
+        82728
+      ]
+    ],
+    "04-piles-002": [
+      [
+        0,
+        120459
+      ],
+      [
+        120459,
+        229200
       ]
     ]
   }
